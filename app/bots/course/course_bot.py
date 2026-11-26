@@ -4,17 +4,20 @@ from functools import cached_property
 
 from langchain.tools import tool
 from langchain_core.messages import BaseMessage
-from langgraph.graph import StateGraph
+from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 
 from app.bots.artifacts.rich_response import RichResponse
 from app.bots.base import Bot, BotState
 from app.bots.compilers.classify import ClassifyCompiler
+from app.bots.compilers.detect_language import LanguageDetectorCompiler
 from app.bots.course.compilers.respond import GroundedResponseCompiler
 from app.bots.course.compilers.retrieve import RetrieveCompiler
 from app.bots.course.sources import RetrievedSources
+from app.bots.languages import LANGUAGES
 from app.bots.nodes.classify import make_classify_node
+from app.bots.nodes.detect_language import make_detect_language_node
 from app.bots.nodes.model import make_model_node
 from app.bots.nodes.respond import make_respond_node
 from app.bots.nodes.tools import make_tools_node
@@ -115,7 +118,11 @@ class CourseBot(Bot):
         return render_prompt(self.prompt_search_path, "course-name.md")
 
     def prompt_context(self) -> dict:
-        return super().prompt_context() | {"course_name": self.course_name, "categories": self.CATEGORIES}
+        return super().prompt_context() | {
+            "course_name": self.course_name,
+            "categories": self.CATEGORIES,
+            "languages": LANGUAGES,
+        }
 
     # --- Tools ---
 
@@ -183,6 +190,7 @@ class CourseBot(Bot):
 class Node(StrEnum):
     """Graph node identifiers for rich-response course bots."""
 
+    DETECT_LANGUAGE = "detect_language"
     CLASSIFY = "classify"
     RETRIEVE = "retrieve"
     TOOLS = "tools"
@@ -193,8 +201,9 @@ class RichResponseCourseBot(CourseBot):
     """Base for course bots that reply with a rich response, in `response_schema`.
 
     The graph is split into a lightweight retrieval node that decides what to search, and a
-    separate answer node that replies from the retrieved sources. The model decides which blocks
-    the response is made of, from the conversation.
+    separate answer node that replies from the retrieved sources, in the language a detection node read
+    off the student's latest turn. The model decides which blocks the response is made of, from the
+    conversation.
 
     Subclasses must define:
         response_schema — the bot's response, whose `blocks` is the union of the blocks it offers
@@ -239,6 +248,7 @@ class RichResponseCourseBot(CourseBot):
         tools = self.build_tools()
 
         workflow = StateGraph(BotState, context_schema=Bot)
+        workflow.add_node(Node.DETECT_LANGUAGE, make_detect_language_node(LanguageDetectorCompiler))
         workflow.add_node(
             Node.CLASSIFY,
             make_classify_node(self.CATEGORIES, fallback=RequestType.GREETING, compiler=ClassifyCompiler),
@@ -265,7 +275,8 @@ class RichResponseCourseBot(CourseBot):
             ),
         )
 
-        workflow.set_entry_point(Node.CLASSIFY)
+        workflow.add_edge(START, Node.DETECT_LANGUAGE)
+        workflow.add_edge(START, Node.CLASSIFY)
         workflow.add_conditional_edges(Node.CLASSIFY, self._route_after_classify)
 
         return workflow.compile()
