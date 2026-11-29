@@ -20,7 +20,7 @@ examples:
         "video_numbers": [],
         "blocks": [
           {"type": "text", "source_numbers": [2], "content": "Past some index, every term lies within distance 1 of the limit, and only finitely many terms come before that index. ..."},
-          {"type": "collapsible", "title": "Proof", "source_numbers": [3], "content": "Let \\((u_n)\\) converge to \\(\\ell\\). Taking \\(\\varepsilon = 1\\), ..."}
+          {"type": "collapsible", "title": "Proof, taking ε = 1", "source_numbers": [3], "content": "Let \\((u_n)\\) converge to \\(\\ell\\). Taking \\(\\varepsilon = 1\\), ..."}
         ]
       }
 - slug: no-video-explains-it

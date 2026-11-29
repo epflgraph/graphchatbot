@@ -9,7 +9,7 @@ examples:
         "blocks": [
           {"type": "text", "source_numbers": [], "content": "Let's get there step by step."},
           {"type": "hint", "title": "The definition to start from", "source_numbers": [2], "content": "Write out what \\(u_n \\to 0\\) means, with \\(\\varepsilon\\) and \\(N\\). ..."},
-          {"type": "hint", "title": "Choosing N", "source_numbers": [], "content": "Given \\(\\varepsilon > 0\\), for which \\(n\\) is \\(1/n < \\varepsilon\\)? ..."},
+          {"type": "hint", "title": "Choosing N for a given ε", "source_numbers": [], "content": "Given \\(\\varepsilon > 0\\), for which \\(n\\) is \\(1/n < \\varepsilon\\)? ..."},
           {"type": "video", "video_number": 5}
         ]
       }

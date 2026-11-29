@@ -111,7 +111,11 @@ class CollapsibleBlock(CitingBlock):
 
     type: Literal[ResponseBlockType.COLLAPSIBLE]
     title: BlockText = Field(
-        ..., description="Plain text in the language of the reply, never HTML tags, shown while the block is closed."
+        ...,
+        description=(
+            "Shown as written while the block is closed: plain text in the language of the reply, "
+            "a symbol as a plain character such as ε, never Markdown or HTML tags."
+        ),
     )
     source_numbers: SourceNumbers
     content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
