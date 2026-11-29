@@ -19,6 +19,7 @@ from app.bots.artifacts.rich_response import (
     ResponseBlockType,
     RichResponse,
     VideoBlock,
+    is_video,
     moments_too_close,
     repair_escaping,
 )
@@ -164,7 +165,8 @@ class StreamedReply:
         """Select the videos the model listed, each once, as many as a reply shows, none replaying another."""
         videos = []
         for source in dict.fromkeys(response.get("video_numbers") or ()):
-            if not any(moments_too_close(self._sources.url(source), self._sources.url(taken)) for taken in videos):
+            url = self._sources.url(source)
+            if is_video(url) and not any(moments_too_close(url, self._sources.url(taken)) for taken in videos):
                 videos.append(source)
         self._videos = tuple(videos[: self._schema.MAX_VIDEOS])
 

@@ -110,7 +110,9 @@ class CollapsibleBlock(CitingBlock):
     TEMPLATE_NAME = "collapsible.md"
 
     type: Literal[ResponseBlockType.COLLAPSIBLE]
-    title: BlockText = Field(..., description="Plain text, never HTML tags, shown while the block is closed.")
+    title: BlockText = Field(
+        ..., description="Plain text in the language of the reply, never HTML tags, shown while the block is closed."
+    )
     source_numbers: SourceNumbers
     content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
 
@@ -164,6 +166,16 @@ def moments_too_close(url: str, other: str) -> bool:
     return moment.same_video_as(other_moment) and moment.starts_within(MIN_SECONDS_BETWEEN_MOMENTS, other_moment)
 
 
+def is_video(url: str) -> bool:
+    """Whether `url` is a video: a MediaSpace page, or a file SWITCH serves."""
+    return urlparse(url).hostname == MEDIASPACE_HOST or _is_switch_file(url)
+
+
+def _is_switch_file(url: str) -> bool:
+    parts = urlparse(url)
+    return parts.hostname == SWITCH_HOST and SWITCH_PLAY_PATH in parts.path
+
+
 @dataclass(frozen=True)
 class VideoPlayback:
     """How a video shows in a reply: what its player plays, and the page linked under it with its timestamp."""
@@ -214,8 +226,7 @@ class VideoBlock(ResponseBlock):
         """What the player plays and what the link under it opens."""
         if moment := VideoMoment.from_url(self.video_url):
             return VideoPlayback(player_url=moment.switch_url, link=self.video_url, timestamp=moment.timestamp)
-        url = urlparse(self.video_url)
-        if url.hostname == SWITCH_HOST and SWITCH_PLAY_PATH in url.path:
+        if _is_switch_file(self.video_url):
             return VideoPlayback(player_url=self.video_url)
         return VideoPlayback(link=self.video_url)
 

@@ -8,8 +8,8 @@ examples:
         "video_numbers": [5],
         "blocks": [
           {"type": "text", "source_numbers": [], "content": "Let's get there step by step."},
-          {"type": "hint", "title": "Hint 1", "source_numbers": [2], "content": "Write out what \\(u_n \\to 0\\) means, with \\(\\varepsilon\\) and \\(N\\). ..."},
-          {"type": "hint", "title": "Hint 2", "source_numbers": [], "content": "Given \\(\\varepsilon > 0\\), for which \\(n\\) is \\(1/n < \\varepsilon\\)? ..."},
+          {"type": "hint", "title": "The definition to start from", "source_numbers": [2], "content": "Write out what \\(u_n \\to 0\\) means, with \\(\\varepsilon\\) and \\(N\\). ..."},
+          {"type": "hint", "title": "Choosing N", "source_numbers": [], "content": "Given \\(\\varepsilon > 0\\), for which \\(n\\) is \\(1/n < \\varepsilon\\)? ..."},
           {"type": "video", "video_number": 5}
         ]
       }
@@ -22,7 +22,7 @@ examples:
         "video_numbers": [],
         "blocks": [
           {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own."},
-          {"type": "hint", "title": "Hint", "source_numbers": [1], "content": "Exercise 3 applies a theorem from the lecture. Which of its hypotheses do you need to check first? ..."}
+          {"type": "hint", "title": "Where to start", "source_numbers": [1], "content": "Exercise 3 applies a theorem from the lecture. Which of its hypotheses do you need to check first? ..."}
         ]
       }
 - slug: asks-for-a-video
