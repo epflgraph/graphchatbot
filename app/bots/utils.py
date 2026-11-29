@@ -23,13 +23,21 @@ class Status:
 
 
 @dataclass(frozen=True)
+class Excerpt:
+    """One retrieved chunk of a source."""
+
+    text: str
+    page: int | None = None
+
+
+@dataclass(frozen=True)
 class Source:
     """A retrieved document, listed under a reply that cites it."""
 
     title: str
     url: str
-    # The content of each chunk retrieved at `url`; none for a video a chunk only links to.
-    excerpts: tuple[str, ...]
+    # Each chunk retrieved from the document; none for a video a chunk only links to.
+    excerpts: tuple[Excerpt, ...]
 
 
 # What a turn streams to the user: a status line, a cited source, or reply text.

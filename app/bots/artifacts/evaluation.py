@@ -25,7 +25,7 @@ EvaluationMetric = Callable[["ResponseBlock", EvaluationContext], EvaluationTag 
 
 def scan_urls(block: "VideoBlock", context: EvaluationContext) -> EvaluationTag | None:
     """Tag the block ungrounded if its url is hallucinated or wasn't retrieved this turn."""
-    return None if block.url in context.urls else EvaluationTag.UNGROUNDED
+    return None if block.video_url in context.urls else EvaluationTag.UNGROUNDED
 
 
 def evaluate(block: "ResponseBlock", context: EvaluationContext) -> tuple[EvaluationTag, ...]:

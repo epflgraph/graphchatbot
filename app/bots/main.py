@@ -17,7 +17,7 @@ from openai.types.chat.completion_create_params import CompletionCreateParams
 
 from app.bots.base import Bot
 from app.bots.languages import no_answer
-from app.bots.utils import Source, Status, TurnEvent
+from app.bots.utils import Excerpt, Source, Status, TurnEvent
 from app.config import config
 from app.identity import Requester
 from app.llms.utils import drop_system_messages
@@ -98,16 +98,23 @@ def sse_source(source: Source) -> str:
     # Open WebUI doesn't number sources itself: chip [n] opens the nth entry of a list it builds
     # by walking each source's excerpts. A source with none never enters that list, so every
     # chip after it opens the source after its own. Its title stands in as its one excerpt.
-    excerpts = source.excerpts or (source.title,)
+    excerpts = source.excerpts or (Excerpt(source.title),)
     event = {
         "type": "source",
         "data": {
             "source": {"name": source.title, "url": source.url},
-            "document": list(excerpts),
-            "metadata": [{"source": source.url, "name": source.title} for _ in excerpts],
+            "document": [excerpt.text for excerpt in excerpts],
+            "metadata": [_excerpt_metadata(source, excerpt) for excerpt in excerpts],
         },
     }
     return f"data: {json.dumps({'event': event})}\n\n"
+
+
+def _excerpt_metadata(source: Source, excerpt: Excerpt) -> dict:
+    """What Open WebUI reads about one excerpt of `source`."""
+    # It labels a chip with its link unless the source is marked external, and counts pages from zero.
+    metadata = {"source": source.url, "name": source.title, "external": True}
+    return metadata if excerpt.page is None else metadata | {"page": excerpt.page - 1}
 
 
 async def turn_events(bot: Bot, agent_input: dict) -> AsyncGenerator[TurnEvent, None]:

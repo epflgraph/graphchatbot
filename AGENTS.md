@@ -115,8 +115,7 @@ client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
 client.chat.completions.create(model="MY-BOT-NAME", messages=[{"role": "user", "content": "Hi"}])
 ```
 
-The `X-OpenWebUI-User-Id` and `X-OpenWebUI-User-Email` headers, when forwarded, become `BotState.requester`. A streamed reply can also carry status events: chunks with an `event` object, which Open WebUI shows as a line above the reply. Hinting and direct course bots also send `source` events: the documents a reply cites, which Open WebUI shows as citation chips under it.
-
+The `X-OpenWebUI-User-Id` and `X-OpenWebUI-User-Email` headers, when forwarded, become `BotState.requester`. A streamed reply can also carry status events: chunks with an `event` object, which Open WebUI shows as a line above the reply. Hinting and direct course bots also send `source` events: the documents a reply may cite, which Open WebUI shows as citation chips under it.
 ## Testing a Bot
 
 ```python

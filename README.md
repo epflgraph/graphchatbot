@@ -150,7 +150,7 @@ them, tell a bot who is asking. They are unverified, and without them the bot se
 
 A streamed reply can also carry status events: chunks with an `event` object, which Open WebUI
 shows as a line above the reply until its text arrives. Hinting and direct course bots also send
-`source` events: the documents a reply cites, which Open WebUI shows as citation chips under it.
+`source` events: the documents a reply may cite, which Open WebUI shows as citation chips under it.
 
 ---
 

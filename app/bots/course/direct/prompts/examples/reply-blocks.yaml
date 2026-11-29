@@ -1,0 +1,47 @@
+examples:
+- slug: answer-with-video
+  tags:
+    situation: |-
+      The student asks what the supremum of a set is. The search returned the week 2 lecture notes, which define it (`source_number` 1), a lecture video whose excerpt explains it with an example (`source_number` 4), and a second video that only mentions it in passing (`source_number` 5).
+    reply: |-
+      {
+        "video_numbers": [4],
+        "blocks": [
+          {"type": "text", "source_numbers": [1], "content": "The **supremum** of a set \\(S\\) is its least upper bound: an upper bound of \\(S\\) that is smaller than every other upper bound of \\(S\\). ..."},
+          {"type": "video", "video_number": 4}
+        ]
+      }
+- slug: proof-to-expand
+  tags:
+    situation: |-
+      The student asks why every convergent sequence is bounded. The search returned the lecture notes, which state the result (`source_number` 2), and the polycopié, which proves it (`source_number` 3). No video was retrieved.
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [2], "content": "Past some index, every term lies within distance 1 of the limit, and only finitely many terms come before that index. ..."},
+          {"type": "collapsible", "title": "Proof", "source_numbers": [3], "content": "Let \\((u_n)\\) converge to \\(\\ell\\). Taking \\(\\varepsilon = 1\\), ..."}
+        ]
+      }
+- slug: no-video-explains-it
+  tags:
+    situation: |-
+      The student asks for a lecture video on Taylor expansions. The search returned the lecture notes, which define them (`source_number` 1), a video whose excerpt only mentions them (`source_number` 2), and a video whose excerpt explains the mean value theorem, a neighbouring topic (`source_number` 3).
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [1], "content": "None of the lecture videos I found explains Taylor expansions: one only mentions them and the other covers the mean value theorem. The lecture notes define them: ..."}
+        ]
+      }
+- slug: greeting
+  tags:
+    situation: |-
+      The student says hello. Nothing was searched.
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [], "content": "Hello! What would you like to work on in {{ course_name }}?"}
+        ]
+      }

@@ -1,19 +1,19 @@
-import logging
-from collections.abc import Collection
+import html
+import json
+from collections.abc import Collection, Container
+from dataclasses import asdict, dataclass
 from enum import StrEnum
+from functools import cache
 from pathlib import Path
-from typing import Annotated, Any, ClassVar, Literal, get_args
+from typing import Annotated, Any, ClassVar, Literal, Self, get_args
 from urllib.parse import parse_qsl, urlparse
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
 from pydantic.json_schema import SkipJsonSchema
-from typing_extensions import Self
 
 from app.bots.artifacts.base import Artifact
 from app.bots.artifacts.evaluation import EvaluationMetric, scan_urls
 from app.utils import parse_int, time_label
-
-logger = logging.getLogger(__name__)
 
 # A MediaSpace page can't play inline, so its entry plays from SWITCH,
 # the file it is served from, and the page stays linked under the player.
@@ -22,13 +22,16 @@ MEDIASPACE_ENTRY_PATH = "/media/t/"
 MEDIASPACE_START = "kalturaStartTime"
 SWITCH_HOST = "api.cast.switch.ch"
 SWITCH_PLAY_PATH = "/playManifest/"
-SWITCH_PLAY_URL = "https://api.cast.switch.ch/p/113/sp/11300/playManifest/entryId/{entry}/format/url/protocol/https/flavorParamIds/6,7"
+SWITCH_PLAY_URL = "https://api.cast.switch.ch/p/113/sp/11300/playManifest/entryId/{entry_id}/format/url/protocol/https/flavorParamIds/6,7"
 
 # JSON reads a LaTeX command written with one backslash, such as `\frac` or `\theta`, as a control character.
 CONTROL_CHARACTERS_AS_LATEX = str.maketrans({"\b": r"\b", "\f": r"\f", "\r": r"\r", "\t": r"\t"})
 # A line break written with two backslashes, which JSON reads as the two characters `\n`.
 LITERAL_LINE_BREAK = r"\n"
 CODE_DELIMITER = "`"
+
+# Min seconds between two moments of the same video.
+MIN_SECONDS_BETWEEN_MOMENTS = 300
 
 
 def repair_escaping(text: str) -> str:
@@ -73,16 +76,22 @@ class ResponseBlock(Artifact):
         return self.model_dump()
 
 
-Sources = Annotated[
-    tuple[str, ...],
-    Field(description="The urls of the retrieved documents the block uses, copied exactly."),
+SourceNumbers = Annotated[
+    tuple[int, ...],
+    Field(description="The `source_number` of each document the block uses."),
 ]
 
 
 class CitingBlock(ResponseBlock):
-    """A block that cites the retrieved documents it uses, each one declaring `sources`."""
+    """A block that cites documents by their `source_number`; each subclass declares `source_numbers` after its `type`."""
 
-    numbers: SkipJsonSchema[tuple[int, ...]] = ()
+    # Max sources cited by a single block.
+    MAX_SOURCES: ClassVar[int] = 4
+
+    def restrict_citations_to(self, numbers: Container[int]) -> Self:
+        """This block with its citations restricted to `numbers`: each once, at most `MAX_SOURCES`."""
+        cited = [number for number in dict.fromkeys(self.source_numbers) if number in numbers]
+        return self.model_copy(update={"source_numbers": tuple(sorted(cited[: self.MAX_SOURCES]))})
 
 
 class TextBlock(CitingBlock):
@@ -91,7 +100,7 @@ class TextBlock(CitingBlock):
     TEMPLATE_NAME = "text.md"
 
     type: Literal[ResponseBlockType.TEXT]
-    sources: Sources
+    source_numbers: SourceNumbers
     content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
 
 
@@ -102,7 +111,7 @@ class CollapsibleBlock(CitingBlock):
 
     type: Literal[ResponseBlockType.COLLAPSIBLE]
     title: BlockText = Field(..., description="Plain text, never HTML tags, shown while the block is closed.")
-    sources: Sources
+    source_numbers: SourceNumbers
     content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
 
 
@@ -112,71 +121,156 @@ class HintBlock(CollapsibleBlock):
     type: Literal[ResponseBlockType.HINT]
 
 
+@dataclass(frozen=True)
+class VideoMoment:
+    """A moment of a MediaSpace video: the ID of its entry and the second it starts at."""
+
+    entry_id: str
+    start_seconds: int
+
+    @classmethod
+    def from_url(cls, url: str) -> Self | None:
+        """The moment `url` opens; None for a url that is not a MediaSpace entry."""
+        parts = urlparse(url)
+        if parts.hostname != MEDIASPACE_HOST or not parts.path.startswith(MEDIASPACE_ENTRY_PATH):
+            return None
+        start_seconds = parse_int(dict(parse_qsl(parts.query)).get(MEDIASPACE_START, "0"))
+        return None if start_seconds is None else cls(parts.path.removeprefix(MEDIASPACE_ENTRY_PATH), start_seconds)
+
+    @property
+    def switch_url(self) -> str:
+        """The SWITCH file of this video, playing from this moment."""
+        return f"{SWITCH_PLAY_URL.format(entry_id=self.entry_id)}#t={self.start_seconds}"
+
+    @property
+    def timestamp(self) -> str:
+        """When this moment starts, as the student reads it."""
+        return time_label(self.start_seconds)
+
+    def same_video_as(self, other: Self) -> bool:
+        """Whether both are moments of the same video."""
+        return self.entry_id == other.entry_id
+
+    def starts_within(self, seconds: int, other: Self) -> bool:
+        """Whether this starts less than `seconds` from `other`."""
+        return abs(self.start_seconds - other.start_seconds) < seconds
+
+
+def moments_too_close(url: str, other: str) -> bool:
+    """Whether `url` and `other` are moments of one video under `MIN_SECONDS_BETWEEN_MOMENTS` apart."""
+    moment, other_moment = VideoMoment.from_url(url), VideoMoment.from_url(other)
+    if moment is None or other_moment is None:
+        return False
+    return moment.same_video_as(other_moment) and moment.starts_within(MIN_SECONDS_BETWEEN_MOMENTS, other_moment)
+
+
+@dataclass(frozen=True)
+class VideoPlayback:
+    """How a video shows in a reply: what its player plays, and the page linked under it with its timestamp."""
+
+    player_url: str | None = None
+    link: str | None = None
+    timestamp: str | None = None
+
+
+class VideoPlayer(Artifact):
+    """A page that plays a video in the reply, since the chat blocks a plain `<video>` in the reply's text."""
+
+    model_config = ConfigDict(frozen=True)
+
+    TEMPLATE_DIR = ResponseBlock.TEMPLATE_DIR
+    TEMPLATE_NAME = "video-player.html"
+
+    url: str
+
+    def _context(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
 class VideoBlock(ResponseBlock):
-    """A retrieved lecture video."""
+    """One of the reply's `video_numbers`."""
 
     TEMPLATE_NAME = "video.md"
     EVALUATION_METRICS: ClassVar[tuple[EvaluationMetric, ...]] = (scan_urls,)
 
     type: Literal[ResponseBlockType.VIDEO]
-    url: str = Field(..., description="The video's url, copied exactly.")
+    video_number: int = Field(
+        ..., description="The `source_number` of the video to show here, listed in the reply's `video_numbers`."
+    )
+    # The video's url, set from the turn's sources; empty when `video_number` is none of them.
+    video_url: SkipJsonSchema[str] = ""
 
     def _context(self) -> dict[str, Any]:
+        player = self._player()
+        embeds = player and html.escape(json.dumps([player.render()]))
+        return asdict(self._playback()) | {"embeds": embeds}
+
+    def _player(self) -> VideoPlayer | None:
+        """The page that plays the video; None when it can't play inline."""
+        url = self._playback().player_url
+        return VideoPlayer(url=url) if url else None
+
+    def _playback(self) -> VideoPlayback:
         """What the player plays and what the link under it opens."""
-        url = urlparse(self.url)
-        if url.hostname == MEDIASPACE_HOST and url.path.startswith(MEDIASPACE_ENTRY_PATH):
-            query = dict(parse_qsl(url.query))
-            start = parse_int(query.get(MEDIASPACE_START, "0"))
-            if start is not None:
-                entry = url.path.removeprefix(MEDIASPACE_ENTRY_PATH)
-                player = f"{SWITCH_PLAY_URL.format(entry=entry)}#t={start}"
-                return {"player": player, "link": self.url, "timestamp": time_label(start)}
+        if moment := VideoMoment.from_url(self.video_url):
+            return VideoPlayback(player_url=moment.switch_url, link=self.video_url, timestamp=moment.timestamp)
+        url = urlparse(self.video_url)
         if url.hostname == SWITCH_HOST and SWITCH_PLAY_PATH in url.path:
-            return {"player": self.url, "link": None, "timestamp": None}
-        return {"player": None, "link": self.url, "timestamp": None}
+            return VideoPlayback(player_url=self.video_url)
+        return VideoPlayback(link=self.video_url)
 
 
 class RichResponse(BaseModel):
-    """A reply as an ordered sequence of blocks."""
+    """A reply: its videos, then its blocks, which cite documents by `source_number`.
+
+    The model writes the fields in order, so it settles the videos before the blocks.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     # What a reply's blocks are joined with, on the stream and in the transcript alike.
     BLOCK_SEPARATOR: ClassVar[str] = "\n\n"
+    # Max videos played in a single reply.
+    MAX_VIDEOS: ClassVar[int] = 2
 
+    video_numbers: tuple[int, ...] = Field(
+        ...,
+        description=(
+            f"The `source_number` of each retrieved video the reply shows: at most {MAX_VIDEOS}, and never two that start "
+            f"within {MIN_SECONDS_BETWEEN_MOMENTS // 60} minutes of each other in one lecture. "
+            "Empty when no retrieved video explains what you answer."
+        ),
+    )
     blocks: tuple[ResponseBlock, ...]
 
     @classmethod
     def block_schemas(cls) -> tuple[dict[str, Any], ...]:
         """The JSON schema of each block this reply offers, in the order `blocks` lists them."""
-        block_union = get_args(cls.model_fields["blocks"].annotation)[0]
+        block_union = _block_union(cls)
         block_classes = get_args(block_union) or (block_union,)
         return tuple(block.model_json_schema() for block in block_classes)
 
-    def cited_urls(self, retrieved_urls: Collection[str]) -> tuple[str, ...]:
-        """The retrieved urls the reply cites, in the order first cited."""
-        cited = []
-        for block in self.blocks:
-            if isinstance(block, CitingBlock):
-                for url in block.sources:
-                    if url in retrieved_urls:
-                        cited.append(url)
-                    else:
-                        # An invented or withheld url costs its chip, not what the block says.
-                        logger.warning("A %s block cites %r, which is not a source it may cite", block.type, url)
-        return tuple(dict.fromkeys(cited))  # drops repeats, keeps first-cited order
+    @classmethod
+    def field_descriptions(cls, exclude: Collection[str] = ()) -> dict[str, str]:
+        """The description of each field, except those in `exclude`."""
+        return {name: field.description for name, field in cls.model_fields.items() if name not in exclude}
 
-    def with_numbered_citations(self, cited_urls: tuple[str, ...]) -> Self:
-        """The reply with each citing block's `numbers` set: a url's number is its place in `cited_urls`."""
-        # Open WebUI numbers sources across the whole reply, so a block can't number its own.
-        blocks = []
-        for block in self.blocks:
-            if isinstance(block, CitingBlock):
-                numbers = sorted({cited_urls.index(url) + 1 for url in block.sources if url in cited_urls})
-                block = block.model_copy(update={"numbers": tuple(numbers)})
-            blocks.append(block)
-        return self.model_copy(update={"blocks": tuple(blocks)})
+    @classmethod
+    def validate_block(cls, data: dict[str, Any]) -> ResponseBlock:
+        """The block `data` describes, as one of the blocks this reply offers."""
+        return _block_validator(cls).validate_python(data)
 
     def render(self) -> str:
         """The reply as the student reads it: each block rendered, in order."""
         return self.BLOCK_SEPARATOR.join(block.render() for block in self.blocks)
+
+
+def _block_union(response: type[RichResponse]) -> Any:
+    """The union of the blocks `response` offers."""
+    return get_args(response.model_fields["blocks"].annotation)[0]
+
+
+@cache
+def _block_validator(response: type[RichResponse]) -> TypeAdapter:
+    """A validator for one block of `response`, built once per reply class."""
+    return TypeAdapter(_block_union(response))

@@ -1,7 +1,7 @@
 import logging
 from collections import Counter
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage
@@ -14,9 +14,12 @@ from typing_extensions import Self
 from app.bots.artifacts.evaluation import EvaluationContext, evaluate
 from app.bots.artifacts.rich_response import (
     LITERAL_LINE_BREAK,
+    CitingBlock,
     ResponseBlock,
     ResponseBlockType,
     RichResponse,
+    VideoBlock,
+    moments_too_close,
     repair_escaping,
 )
 from app.bots.base import Bot, BotState
@@ -55,13 +58,39 @@ class RespondNodeConfig(BaseModel):
         return self
 
 
+@dataclass(frozen=True)
+class NumberedSources:
+    """The sources a reply may cite, each at its `source_number`, counting from 1."""
+
+    sources: tuple[Source, ...]
+
+    def __contains__(self, number: int) -> bool:
+        """Whether `number` is the `source_number` of one of the sources."""
+        return 1 <= number <= len(self.sources)
+
+    def url(self, number: int) -> str:
+        """The url of source `number`; empty when it is none of the sources."""
+        return self.sources[number - 1].url if number in self else ""
+
+    def events(self) -> Iterator[Source]:
+        """Each source in order, as Open WebUI receives it."""
+        # Open WebUI tells sources apart by title, so a repeated one is numbered.
+        titles = Counter()
+        for source in self.sources:
+            titles[source.title] += 1
+            count = titles[source.title]
+            yield source if count == 1 else replace(source, title=f"{source.title} ({count})")
+
+
 class StreamedReply:
     """A reply written onto the stream while the model writes it.
 
-    The model writes its response one block at a time, so a block is complete once the next one starts
-    or the response is complete. Text goes out as it grows; any other block waits until it is complete,
-    since half a `<details>` or `<video>` shows as raw tags. Each complete block is validated, then
-    dropped or written out with its citation numbers, just after any source not cited earlier in the reply.
+    Every source the reply may cite goes out first, in the order the model numbers them: Open WebUI
+    numbers sources as they arrive, so a number the model writes is the one the student sees. The model
+    writes its blocks one at a time, so a block is complete once the next one starts or the response is
+    complete. Text goes out as it grows; any other block waits until it is complete, since half a
+    `<details>` shows as raw tags. Each complete block has what it refers to checked, is validated,
+    then dropped or written out. A listed video that no block shows goes out at the end.
     """
 
     def __init__(
@@ -71,15 +100,15 @@ class StreamedReply:
         stream_writer: Callable[[TurnEvent], None],
     ):
         self._schema = schema
-        self._sources = sources
+        self._sources = NumberedSources(tuple(sources.values()))
         self._context = EvaluationContext(urls=frozenset(sources))
         self._stream_writer = stream_writer
         # The text written so far, which is also what the transcript keeps.
         self._text = ""
-        # Open WebUI numbers sources in the order they arrive, so a url's number is its place here.
-        self._cited_urls = []
-        # Open WebUI tells sources apart by title, so a repeated one is numbered.
-        self._source_titles = Counter()
+        self._sources_written = False
+        # The `source_number` of each video the reply may show, and of each one a block has shown so far.
+        self._videos = ()
+        self._shown_videos = set()
         # How many blocks are processed, and the text streamed so far of the one being written.
         self._num_processed_blocks = 0
         self._streamed_block_text = ""
@@ -91,16 +120,23 @@ class StreamedReply:
 
     def grow(self, partial: RawResponse) -> None:
         """Process the blocks the model is done with, and write out any new text in the one it is still writing."""
-        blocks = partial.get("blocks", [])
+        self._write_sources()
+        self._select_videos(partial)
+        blocks = partial.get("blocks") or ()
         for block in blocks[self._num_processed_blocks : -1]:
             self._process_block(block)
         if blocks:
             self._grow_text(blocks[-1])
 
     def end(self, response: RawResponse) -> None:
-        """Process the blocks still left, now that the model's response is complete."""
-        for block in response.get("blocks", [])[self._num_processed_blocks :]:
+        """Process the blocks still left, now that the model's response is complete, then any video no block showed."""
+        self._write_sources()
+        self._select_videos(response)
+        for block in (response.get("blocks") or ())[self._num_processed_blocks :]:
             self._process_block(block)
+        for source in self._videos:
+            if source not in self._shown_videos:
+                self._process_block({"type": ResponseBlockType.VIDEO, "video_number": source})
         if not self._text:
             logger.warning("The model's response left no block to show")
 
@@ -114,26 +150,35 @@ class StreamedReply:
         # What follows a trailing backslash or `\n` decides what it is, so it waits for the next character.
         written = (block.get("content") or "").removesuffix(LITERAL_LINE_BREAK).removesuffix("\\")
         content = repair_escaping(written)
-        if block.get("type") == ResponseBlockType.TEXT and content.startswith(self._streamed_block_text):
-            self._write_block(content[len(self._streamed_block_text) :])
-            self._streamed_block_text = content
+        if block.get("type") == ResponseBlockType.TEXT:
+            self._write_block(content)
+
+    def _write_sources(self) -> None:
+        """Write out every source the reply may cite, unless already out."""
+        if not self._sources_written:
+            self._sources_written = True
+            for source in self._sources.events():
+                self._stream_writer(source)
+
+    def _select_videos(self, response: RawResponse) -> None:
+        """Select the videos the model listed, each once, as many as a reply shows, none replaying another."""
+        videos = []
+        for source in dict.fromkeys(response.get("video_numbers") or ()):
+            if not any(moments_too_close(self._sources.url(source), self._sources.url(taken)) for taken in videos):
+                videos.append(source)
+        self._videos = tuple(videos[: self._schema.MAX_VIDEOS])
 
     def _process_block(self, data: RawBlock) -> None:
         block = self._validate_block(data)
-        if block is not None:
-            block = self._cite_sources(block)
-            rendered = block.render()
-            if rendered.startswith(self._streamed_block_text):
-                self._write_block(rendered[len(self._streamed_block_text) :])
-            else:
-                logger.warning("A %s block's text changed after it was written out; its ending is left out", block.type)
+        if block is not None and not self._write_block(block.render()):
+            logger.warning("A %s block's text changed after it was written out; its ending is left out", block.type)
         self._num_processed_blocks += 1
         self._streamed_block_text = ""
 
     def _validate_block(self, data: RawBlock) -> ResponseBlock | None:
-        """The block `data` describes, or None if it fails the schema or its evaluators."""
+        """The block `data` describes, with its references filled in, or None if it fails the schema or its evaluators."""
         try:
-            [block] = self._schema.model_validate({"blocks": [data]}).blocks
+            block = self._resolve_block(self._schema.validate_block(data))
         except ValidationError:
             logger.warning("Dropped a block that does not match %s", self._schema.__name__, exc_info=True)
             return None
@@ -142,28 +187,30 @@ class StreamedReply:
             return None
         return block
 
-    def _cite_sources(self, block: ResponseBlock) -> ResponseBlock:
-        """Set `block`'s citation numbers, first writing out any source not cited earlier in the reply."""
-        response = self._schema(blocks=(block,))
-        for url in response.cited_urls(self._context.urls):
-            if url not in self._cited_urls:
-                self._cited_urls.append(url)
-                self._write_source(self._sources[url])
-        [block] = response.with_numbered_citations(tuple(self._cited_urls)).blocks
+    def _resolve_block(self, block: ResponseBlock) -> ResponseBlock:
+        """`block` with what it refers to by `source_number` checked: the sources that exist, or its video's url."""
+        if isinstance(block, CitingBlock):
+            if unknown := sorted({number for number in block.source_numbers if number not in self._sources}):
+                # An invented number costs its citation, not what the block says.
+                logger.warning("A %s block cites %s, which is not a source it may cite", block.type, unknown)
+            return block.restrict_citations_to(self._sources)
+        if isinstance(block, VideoBlock):
+            self._shown_videos.add(block.video_number)
+            url = self._sources.url(block.video_number) if block.video_number in self._videos else ""
+            return block.model_copy(update={"video_url": url})
         return block
 
-    def _write_block(self, text: str) -> None:
-        """Write more of the current block; each block after the first starts with a blank line."""
-        if text:
+    def _write_block(self, text: str) -> bool:
+        """Write what `text`, the current block so far, adds to what is out; False when it no longer starts with it."""
+        if not text.startswith(self._streamed_block_text):
+            return False
+        if added := text[len(self._streamed_block_text) :]:
+            # Each block after the first starts with a blank line.
             if self._text and not self._streamed_block_text:
                 self._write_text(RichResponse.BLOCK_SEPARATOR)
-            self._write_text(text)
-
-    def _write_source(self, source: Source) -> None:
-        self._source_titles[source.title] += 1
-        if self._source_titles[source.title] > 1:
-            source = replace(source, title=f"{source.title} ({self._source_titles[source.title]})")
-        self._stream_writer(source)
+            self._write_text(added)
+        self._streamed_block_text = text
+        return True
 
     def _write_text(self, text: str) -> None:
         self._text += text

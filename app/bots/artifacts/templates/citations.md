@@ -1,3 +1,3 @@
-{% if numbers %}
+{% if source_numbers %}
 
-{% for number in numbers %}[{{ number }}]{% endfor %}{% endif %}
+{% for source in source_numbers %}[{{ source }}]{% endfor %}{% endif %}
