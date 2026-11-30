@@ -11,7 +11,6 @@ from langgraph.types import Command
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 from typing_extensions import Self
 
-from app.bots.artifacts.evaluation import EvaluationContext, evaluate
 from app.bots.artifacts.rich_response import (
     LITERAL_LINE_BREAK,
     CitingBlock,
@@ -102,7 +101,6 @@ class StreamedReply:
     ):
         self._schema = schema
         self._sources = NumberedSources(tuple(sources.values()))
-        self._context = EvaluationContext(urls=frozenset(sources))
         self._stream_writer = stream_writer
         # The text written so far, which is also what the transcript keeps.
         self._text = ""
@@ -178,28 +176,26 @@ class StreamedReply:
         self._streamed_block_text = ""
 
     def _validate_block(self, data: RawBlock) -> ResponseBlock | None:
-        """The block `data` describes, with its references filled in, or None if it fails the schema or its evaluators."""
+        """The block `data` describes, with its references filled in, or None if it fails the schema or is dropped."""
         try:
-            block = self._resolve_block(self._schema.validate_block(data))
+            return self._resolve_block(self._schema.validate_block(data))
         except ValidationError:
             logger.warning("Dropped a block that does not match %s", self._schema.__name__, exc_info=True)
             return None
-        if tags := evaluate(block, self._context):
-            logger.warning("Dropped a %s block, tagged %s", block.type, ", ".join(tags))
-            return None
-        return block
 
-    def _resolve_block(self, block: ResponseBlock) -> ResponseBlock:
-        """`block` with what it refers to by `source_number` checked: the sources that exist, or its video's url."""
+    def _resolve_block(self, block: ResponseBlock) -> ResponseBlock | None:
+        """`block` with its `source_number` references resolved; None for a video that is not one of the reply's."""
         if isinstance(block, CitingBlock):
             if unknown := sorted({number for number in block.source_numbers if number not in self._sources}):
                 # An invented number costs its citation, not what the block says.
                 logger.warning("A %s block cites %s, which is not a source it may cite", block.type, unknown)
             return block.restrict_citations_to(self._sources)
         if isinstance(block, VideoBlock):
+            if block.video_number not in self._videos:
+                logger.warning("Dropped a video block: %s is not one of the reply's videos", block.video_number)
+                return None
             self._shown_videos.add(block.video_number)
-            url = self._sources.url(block.video_number) if block.video_number in self._videos else ""
-            return block.model_copy(update={"video_url": url})
+            return block.model_copy(update={"video_url": self._sources.url(block.video_number)})
         return block
 
     def _write_block(self, text: str) -> bool:

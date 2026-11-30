@@ -12,7 +12,6 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
 from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
-from app.bots.artifacts.evaluation import EvaluationMetric, scan_urls
 from app.utils import parse_int, time_label
 
 # A MediaSpace page can't play inline, so its entry plays from SWITCH,
@@ -69,8 +68,6 @@ class ResponseBlock(Artifact):
     TEMPLATE_DIR = Path(__file__).parent / "templates"
     # Markdown, so the model's Markdown and LaTeX and the templates' tags go through as written.
     AUTOESCAPE = False
-    # The evaluation a block must pass to be shown; one that fails is dropped from the reply.
-    EVALUATION_METRICS: ClassVar[tuple[EvaluationMetric, ...]] = ()
 
     def _context(self) -> dict[str, Any]:
         return self.model_dump()
@@ -207,13 +204,12 @@ class VideoBlock(ResponseBlock):
     """One of the reply's `video_numbers`."""
 
     TEMPLATE_NAME = "video.md"
-    EVALUATION_METRICS: ClassVar[tuple[EvaluationMetric, ...]] = (scan_urls,)
 
     type: Literal[ResponseBlockType.VIDEO]
     video_number: int = Field(
         ..., description="The `source_number` of the video to show here, listed in the reply's `video_numbers`."
     )
-    # The video's url, set from the turn's sources; empty when `video_number` is none of them.
+    # The video's url, set from the turn's sources.
     video_url: SkipJsonSchema[str] = ""
 
     def _context(self) -> dict[str, Any]:
