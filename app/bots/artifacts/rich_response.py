@@ -1,0 +1,291 @@
+import html
+import json
+from collections.abc import Collection, Container
+from dataclasses import asdict, dataclass
+from enum import StrEnum
+from functools import cache
+from pathlib import Path
+from typing import Annotated, Any, ClassVar, Literal, Self, get_args
+from urllib.parse import parse_qsl, urlparse
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic.json_schema import SkipJsonSchema
+
+from app.bots.artifacts.base import Artifact
+from app.utils import parse_int, time_label
+
+# A MediaSpace page can't play inline, so its entry plays from SWITCH,
+# the file it is served from, and the page stays linked under the player.
+MEDIASPACE_HOST = "mediaspace.epfl.ch"
+MEDIASPACE_ENTRY_PATH = "/media/t/"
+MEDIASPACE_START = "kalturaStartTime"
+SWITCH_HOST = "api.cast.switch.ch"
+SWITCH_PLAY_PATH = "/playManifest/"
+SWITCH_PLAY_URL = "https://api.cast.switch.ch/p/113/sp/11300/playManifest/entryId/{entry_id}/format/url/protocol/https/flavorParamIds/6,7"
+
+# JSON reads a LaTeX command written with one backslash, such as `\frac` or `\theta`, as a control character.
+CONTROL_CHARACTERS_AS_LATEX = str.maketrans({"\b": r"\b", "\f": r"\f", "\r": r"\r", "\t": r"\t"})
+# A line break written with two backslashes, which JSON reads as the two characters `\n`.
+LITERAL_LINE_BREAK = r"\n"
+CODE_DELIMITER = "`"
+
+# The title of a collapsible or hint block: no markup and no line break, since Open WebUI shows it as written.
+COLLAPSIBLE_TITLE_PATTERN = r"^[^$\\`*\n]+$"
+
+# Min seconds between two moments of the same video.
+MIN_SECONDS_BETWEEN_MOMENTS = 300
+
+
+def repair_escaping(text: str) -> str:
+    """`text` as the model meant it, with the LaTeX commands and line breaks JSON escaping garbled put back."""
+    spans = text.translate(CONTROL_CHARACTERS_AS_LATEX).split(CODE_DELIMITER)
+    spans[::2] = map(_restore_line_breaks, spans[::2])  # the even spans are outside code
+    return CODE_DELIMITER.join(spans)
+
+
+def _restore_line_breaks(prose: str) -> str:
+    restored, *pieces = prose.split(LITERAL_LINE_BREAK)
+    for piece in pieces:
+        # Before a lowercase letter it is a LaTeX command such as `\nu`, and after a backslash LaTeX's `\\`.
+        literal = piece[:1].islower() or restored.endswith("\\")
+        restored += (LITERAL_LINE_BREAK if literal else "\n") + piece
+    return restored
+
+
+# A block's text, with its LaTeX commands and line breaks restored.
+BlockText = Annotated[str, AfterValidator(repair_escaping)]
+
+
+class ResponseBlockType(StrEnum):
+    TEXT = "text"
+    COLLAPSIBLE = "collapsible"
+    HINT = "hint"
+    VIDEO = "video"
+
+
+class ResponseBlock(Artifact):
+    """One piece of a rich response, rendered through its own template."""
+
+    model_config = ConfigDict(frozen=True)
+
+    TEMPLATE_DIR = Path(__file__).parent / "templates"
+    # Markdown, so the model's Markdown and LaTeX and the templates' tags go through as written.
+    AUTOESCAPE = False
+
+    def _context(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+SourceNumbers = Annotated[
+    tuple[int, ...],
+    Field(description="The `source_number` of each document the block uses."),
+]
+
+
+class CitingBlock(ResponseBlock):
+    """A block that cites documents by their `source_number`; each subclass declares `source_numbers` after its `type`."""
+
+    # Max sources cited by a single block.
+    MAX_SOURCES: ClassVar[int] = 4
+
+    def restrict_citations_to(self, numbers: Container[int]) -> Self:
+        """This block with its citations restricted to `numbers`: each once, at most `MAX_SOURCES`."""
+        cited = [number for number in dict.fromkeys(self.source_numbers) if number in numbers]
+        return self.model_copy(update={"source_numbers": tuple(sorted(cited[: self.MAX_SOURCES]))})
+
+
+class TextBlock(CitingBlock):
+    """A paragraph the student sees as-is."""
+
+    TEMPLATE_NAME = "text.md"
+
+    type: Literal[ResponseBlockType.TEXT]
+    source_numbers: SourceNumbers
+    content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
+
+
+class CollapsibleBlock(CitingBlock):
+    """A titled block the student expands to read."""
+
+    TEMPLATE_NAME = "collapsible.md"
+
+    type: Literal[ResponseBlockType.COLLAPSIBLE]
+    title: BlockText = Field(
+        ...,
+        description=(
+            "Shown as written while the block is closed: plain text in the language of the reply, "
+            "a symbol as a plain character such as ε, never Markdown or HTML tags."
+        ),
+        json_schema_extra={"pattern": COLLAPSIBLE_TITLE_PATTERN},
+    )
+    source_numbers: SourceNumbers
+    content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
+
+
+class HintBlock(CollapsibleBlock):
+    """One progressive hint, which the student expands to read."""
+
+    type: Literal[ResponseBlockType.HINT]
+
+
+@dataclass(frozen=True)
+class VideoMoment:
+    """A moment of a MediaSpace video: the ID of its entry and the second it starts at."""
+
+    entry_id: str
+    start_seconds: int
+
+    @classmethod
+    def from_url(cls, url: str) -> Self | None:
+        """The moment `url` opens; None for a url that is not a MediaSpace entry."""
+        parts = urlparse(url)
+        if parts.hostname != MEDIASPACE_HOST or not parts.path.startswith(MEDIASPACE_ENTRY_PATH):
+            return None
+        start_seconds = parse_int(dict(parse_qsl(parts.query)).get(MEDIASPACE_START, "0"))
+        return None if start_seconds is None else cls(parts.path.removeprefix(MEDIASPACE_ENTRY_PATH), start_seconds)
+
+    @property
+    def switch_url(self) -> str:
+        """The SWITCH file of this video, playing from this moment."""
+        return f"{SWITCH_PLAY_URL.format(entry_id=self.entry_id)}#t={self.start_seconds}"
+
+    @property
+    def timestamp(self) -> str:
+        """When this moment starts, as the student reads it."""
+        return time_label(self.start_seconds)
+
+    def same_video_as(self, other: Self) -> bool:
+        """Whether both are moments of the same video."""
+        return self.entry_id == other.entry_id
+
+    def starts_within(self, seconds: int, other: Self) -> bool:
+        """Whether this starts less than `seconds` from `other`."""
+        return abs(self.start_seconds - other.start_seconds) < seconds
+
+
+def moments_too_close(url: str, other: str) -> bool:
+    """Whether `url` and `other` are moments of one video under `MIN_SECONDS_BETWEEN_MOMENTS` apart."""
+    moment, other_moment = VideoMoment.from_url(url), VideoMoment.from_url(other)
+    if moment is None or other_moment is None:
+        return False
+    return moment.same_video_as(other_moment) and moment.starts_within(MIN_SECONDS_BETWEEN_MOMENTS, other_moment)
+
+
+def is_video(url: str) -> bool:
+    """Whether `url` is a video: a MediaSpace page, or a file SWITCH serves."""
+    return urlparse(url).hostname == MEDIASPACE_HOST or _is_switch_file(url)
+
+
+def _is_switch_file(url: str) -> bool:
+    parts = urlparse(url)
+    return parts.hostname == SWITCH_HOST and SWITCH_PLAY_PATH in parts.path
+
+
+@dataclass(frozen=True)
+class VideoPlayback:
+    """How a video shows in a reply: what its player plays, and the page linked under it with its timestamp."""
+
+    player_url: str | None = None
+    link: str | None = None
+    timestamp: str | None = None
+
+
+class VideoPlayer(Artifact):
+    """A page that plays a video in the reply, since the chat blocks a plain `<video>` in the reply's text."""
+
+    model_config = ConfigDict(frozen=True)
+
+    TEMPLATE_DIR = ResponseBlock.TEMPLATE_DIR
+    TEMPLATE_NAME = "video-player.html"
+
+    url: str
+
+    def _context(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+class VideoBlock(ResponseBlock):
+    """One of the reply's `video_numbers`."""
+
+    TEMPLATE_NAME = "video.md"
+
+    type: Literal[ResponseBlockType.VIDEO]
+    video_number: int = Field(
+        ..., description="The `source_number` of the video to show here, listed in the reply's `video_numbers`."
+    )
+    # The video's url, set from the turn's sources.
+    video_url: SkipJsonSchema[str] = ""
+
+    def _context(self) -> dict[str, Any]:
+        player = self._player()
+        embeds = player and html.escape(json.dumps([player.render()]))
+        return asdict(self._playback()) | {"embeds": embeds}
+
+    def _player(self) -> VideoPlayer | None:
+        """The page that plays the video; None when it can't play inline."""
+        url = self._playback().player_url
+        return VideoPlayer(url=url) if url else None
+
+    def _playback(self) -> VideoPlayback:
+        """What the player plays and what the link under it opens."""
+        if moment := VideoMoment.from_url(self.video_url):
+            return VideoPlayback(player_url=moment.switch_url, link=self.video_url, timestamp=moment.timestamp)
+        if _is_switch_file(self.video_url):
+            return VideoPlayback(player_url=self.video_url)
+        return VideoPlayback(link=self.video_url)
+
+
+class RichResponse(BaseModel):
+    """A reply: its videos, then its blocks, which cite documents by `source_number`.
+
+    The model writes the fields in order, so it settles the videos before the blocks.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    # What a reply's blocks are joined with, on the stream and in the transcript alike.
+    BLOCK_SEPARATOR: ClassVar[str] = "\n\n"
+    # Max videos played in a single reply.
+    MAX_VIDEOS: ClassVar[int] = 2
+
+    video_numbers: tuple[int, ...] = Field(
+        ...,
+        description=(
+            f"The `source_number` of each retrieved video the reply shows: at most {MAX_VIDEOS}, and never two that start "
+            f"within {MIN_SECONDS_BETWEEN_MOMENTS // 60} minutes of each other in one lecture. "
+            "Empty when no retrieved video explains what you answer."
+        ),
+    )
+    blocks: tuple[ResponseBlock, ...]
+
+    @classmethod
+    def block_schemas(cls) -> tuple[dict[str, Any], ...]:
+        """The JSON schema of each block this reply offers, in the order `blocks` lists them."""
+        block_union = _block_union(cls)
+        block_classes = get_args(block_union) or (block_union,)
+        return tuple(block.model_json_schema() for block in block_classes)
+
+    @classmethod
+    def field_descriptions(cls, exclude: Collection[str] = ()) -> dict[str, str]:
+        """The description of each field, except those in `exclude`."""
+        return {name: field.description for name, field in cls.model_fields.items() if name not in exclude}
+
+    @classmethod
+    def validate_block(cls, data: dict[str, Any]) -> ResponseBlock:
+        """The block `data` describes, as one of the blocks this reply offers."""
+        return _block_validator(cls).validate_python(data)
+
+    def render(self) -> str:
+        """The reply as the student reads it: each block rendered, in order."""
+        return self.BLOCK_SEPARATOR.join(block.render() for block in self.blocks)
+
+
+def _block_union(response: type[RichResponse]) -> Any:
+    """The union of the blocks `response` offers."""
+    return get_args(response.model_fields["blocks"].annotation)[0]
+
+
+@cache
+def _block_validator(response: type[RichResponse]) -> TypeAdapter:
+    """A validator for one block of `response`, built once per reply class."""
+    return TypeAdapter(_block_union(response))

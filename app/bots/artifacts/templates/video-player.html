@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; }
+</style>
+</head>
+<body>
+<video controls preload="metadata" crossorigin="anonymous" src="{{ url }}"></video>
+<script>
+  const tellHeight = () => parent.postMessage({type: "iframe:height", height: document.documentElement.offsetHeight}, "*");
+  new ResizeObserver(tellHeight).observe(document.documentElement);
+</script>
+</body>
+</html>

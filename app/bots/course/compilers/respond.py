@@ -1,4 +1,9 @@
+from typing import TYPE_CHECKING, Any, Mapping
+
 from app.bots.compilers.respond import ResponseCompiler
+
+if TYPE_CHECKING:
+    from app.bots.course.course_bot import RichResponseCourseBot
 
 
 class GroundedResponseCompiler(ResponseCompiler):
@@ -6,7 +11,13 @@ class GroundedResponseCompiler(ResponseCompiler):
 
     The conversation is kept whole: the `search_course_material` calls and
     their results remain real turns in it, so the reply is written right
-    after the material it cites.
+    after the material it cites. Each result shows a document's
+    `source_number` in place of its url, so the reply has no link to copy.
     """
 
     config = ResponseCompiler.config.model_copy(update={"system_template": "respond-sys.md"})
+
+    @classmethod
+    def context_fields(cls, bot: "RichResponseCourseBot", state: Mapping[str, Any]) -> dict[str, Any]:
+        messages = bot.retrieved_sources(state["messages"]).number_tool_results(state["messages"])
+        return super().context_fields(bot, state) | {"messages": tuple(messages)}
