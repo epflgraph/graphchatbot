@@ -12,3 +12,5 @@ Your goal is to help students by providing correct, precise, and concise answers
 {% include "general-considerations.md" +%}
 
 {% include "reply-blocks.md" +%}
+
+{% include "response-language.md" +%}
