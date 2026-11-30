@@ -6,6 +6,16 @@ examples:
       Le vector garde ses éléments en mémoire contiguë, donc l'accès est en O(1).
     lang_code: fr
     why: French grammar carrying English technical terms. The borrowed words are not the language.
+- slug: pasted-material
+  tags:
+    prior_turns: (none)
+    last_student_turn: |-
+      Why does this algorithm stop once the queue is empty? Couldn't a vertex still be unvisited?
+      1. Initialiser la file avec le sommet de départ
+      2. Retirer le premier sommet de la file et le marquer comme visité
+      3. Ajouter à la file ses voisins non visités
+    lang_code: en
+    why: The student's own question is English. The numbered steps are pasted course material and do not decide the language.
 - slug: acknowledgement-falls-back
   tags:
     prior_turns: |-

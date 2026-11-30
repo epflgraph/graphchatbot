@@ -15,6 +15,7 @@ This is a tutoring conversation about a subject, so a student writing in any lan
 - Borrowed technical terms, jargon, and code. "Le vector garde ses éléments en mémoire contiguë" is French.
 - Names of brands, products, libraries, and other proper nouns.
 - A greeting or filler word dropped into an otherwise native-language message.
+- Text the student pasted or quoted, such as an exercise statement, course notes or an error message. The words they wrote themselves decide.
 
 Whenever the language the student is writing in is clear, answer it, however mixed the message is.
 
