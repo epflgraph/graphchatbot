@@ -29,6 +29,9 @@ CONTROL_CHARACTERS_AS_LATEX = str.maketrans({"\b": r"\b", "\f": r"\f", "\r": r"\
 LITERAL_LINE_BREAK = r"\n"
 CODE_DELIMITER = "`"
 
+# The title of a collapsible or hint block: no markup and no line break, since Open WebUI shows it as written.
+COLLAPSIBLE_TITLE_PATTERN = r"^[^$\\`*\n]+$"
+
 # Min seconds between two moments of the same video.
 MIN_SECONDS_BETWEEN_MOMENTS = 300
 
@@ -113,6 +116,7 @@ class CollapsibleBlock(CitingBlock):
             "Shown as written while the block is closed: plain text in the language of the reply, "
             "a symbol as a plain character such as ε, never Markdown or HTML tags."
         ),
+        json_schema_extra={"pattern": COLLAPSIBLE_TITLE_PATTERN},
     )
     source_numbers: SourceNumbers
     content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
