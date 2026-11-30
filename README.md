@@ -149,8 +149,10 @@ The `X-OpenWebUI-User-Id` and `X-OpenWebUI-User-Email` headers, when the chat fr
 them, tell a bot who is asking. They are unverified, and without them the bot sees no requester.
 
 A streamed reply can also carry status events: chunks with an `event` object, which Open WebUI
-shows as a line above the reply until its text arrives. Hinting and direct course bots also send
+shows as a line above the reply until the reply ends. Hinting and direct course bots also send
 `source` events: the documents a reply may cite, which Open WebUI shows as citation chips under it.
+Their replies may also hold a lecture video, written in the text as an Open WebUI tool-call tag
+whose embed plays in place.
 
 ---
 
