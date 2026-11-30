@@ -19,5 +19,5 @@ class GroundedResponseCompiler(ResponseCompiler):
 
     @classmethod
     def context_fields(cls, bot: "RichResponseCourseBot", state: Mapping[str, Any]) -> dict[str, Any]:
-        messages = bot.with_numbered_sources(state["messages"])
+        messages = bot.retrieved_sources(state["messages"]).number_tool_results(state["messages"])
         return super().context_fields(bot, state) | {"messages": tuple(messages)}

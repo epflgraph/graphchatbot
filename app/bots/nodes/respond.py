@@ -1,7 +1,5 @@
 import logging
-from collections import Counter
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass, replace
+from collections.abc import Callable
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage
@@ -24,7 +22,7 @@ from app.bots.artifacts.rich_response import (
 )
 from app.bots.base import Bot, BotState
 from app.bots.languages import no_answer
-from app.bots.utils import STATUS_RESPONDING, Source, TurnEvent, announce, stream_text
+from app.bots.utils import STATUS_RESPONDING, NumberedSources, TurnEvent, announce, stream_text
 from app.compilation.base import MessageCompiler
 from app.llms.utils import stream_structured_response
 
@@ -46,7 +44,7 @@ class RespondNodeConfig(BaseModel):
     response_schema: type[RichResponse]
     # Collects the sources in the tool results among the messages it is given. The bot passes it in,
     # since only the bot knows the shape its search tool returns.
-    retrieved_sources: Callable[[list[BaseMessage]], dict[str, Source]]
+    retrieved_sources: Callable[[list[BaseMessage]], NumberedSources]
 
     @model_validator(mode="after")
     def _validate_response_schema_types(self) -> Self:
@@ -56,30 +54,6 @@ class RespondNodeConfig(BaseModel):
                 f"each block {self.response_schema.__name__} offers needs its own ResponseBlockType, not {types!r}"
             )
         return self
-
-
-@dataclass(frozen=True)
-class NumberedSources:
-    """The sources a reply may cite, each at its `source_number`, counting from 1."""
-
-    sources: tuple[Source, ...]
-
-    def __contains__(self, number: int) -> bool:
-        """Whether `number` is the `source_number` of one of the sources."""
-        return 1 <= number <= len(self.sources)
-
-    def url(self, number: int) -> str:
-        """The url of source `number`; empty when it is none of the sources."""
-        return self.sources[number - 1].url if number in self else ""
-
-    def events(self) -> Iterator[Source]:
-        """Each source in order, as Open WebUI receives it."""
-        # Open WebUI tells sources apart by title, so a repeated one is numbered.
-        titles = Counter()
-        for source in self.sources:
-            titles[source.title] += 1
-            count = titles[source.title]
-            yield source if count == 1 else replace(source, title=f"{source.title} ({count})")
 
 
 class StreamedReply:
@@ -96,11 +70,11 @@ class StreamedReply:
     def __init__(
         self,
         schema: type[RichResponse],
-        sources: dict[str, Source],
+        sources: NumberedSources,
         stream_writer: Callable[[TurnEvent], None],
     ):
         self._schema = schema
-        self._sources = NumberedSources(tuple(sources.values()))
+        self._sources = sources
         self._stream_writer = stream_writer
         # The text written so far, which is also what the transcript keeps.
         self._text = ""

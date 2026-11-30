@@ -1,11 +1,6 @@
-import json
 import logging
-from collections.abc import Mapping
-from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
-from typing import ClassVar, Self
-from urllib.parse import parse_qsl, urldefrag
 
 from langchain.tools import tool
 from langchain_core.messages import BaseMessage
@@ -18,14 +13,13 @@ from app.bots.base import Bot, BotState
 from app.bots.compilers.classify import ClassifyCompiler
 from app.bots.course.compilers.respond import GroundedResponseCompiler
 from app.bots.course.compilers.retrieve import RetrieveCompiler
+from app.bots.course.sources import RetrievedSources
 from app.bots.nodes.classify import make_classify_node
 from app.bots.nodes.model import make_model_node
 from app.bots.nodes.respond import make_respond_node
-from app.bots.nodes.tools import make_tools_node, parse_tool_result
-from app.bots.utils import Excerpt, Source
+from app.bots.nodes.tools import make_tools_node
 from app.compilation.templates import render_prompt
 from app.interfaces.graphai import RAGResult, graphai
-from app.utils import parse_int
 
 logger = logging.getLogger(__name__)
 
@@ -186,27 +180,6 @@ class CourseBot(Bot):
         ]
 
 
-@dataclass(frozen=True)
-class DocumentPage:
-    """A document a link opens, and the page it opens at when it names one."""
-
-    # How the index ends the title of a chunk that sits on one page of a file.
-    PAGE_IN_TITLE: ClassVar[str] = " (page {page})"
-
-    document_url: str
-    page: int | None = None
-
-    @classmethod
-    def from_url(cls, url: str) -> Self:
-        """The document and page `url` opens."""
-        document_url, fragment = urldefrag(url)
-        return cls(document_url, parse_int(dict(parse_qsl(fragment)).get("page", "")))
-
-    def document_title(self, title: str) -> str:
-        """`title` without the page it ends on, so it names the document whichever of its pages was retrieved."""
-        return title if self.page is None else title.removesuffix(self.PAGE_IN_TITLE.format(page=self.page))
-
-
 class Node(StrEnum):
     """Graph node identifiers for rich-response course bots."""
 
@@ -251,60 +224,9 @@ class RichResponseCourseBot(CourseBot):
         return True
 
     @classmethod
-    def retrieved_sources(cls, messages: list[BaseMessage]) -> dict[str, Source]:
-        """Every source a reply may cite from the tool results in `messages`, by url, in the order first returned."""
-        # A file retrieved at several pages is one source, so no two of a reply's sources are the same file.
-        titles, excerpts = {}, {}
-        # Earlier turns' tool results never reach the transcript, so every one here is this turn's.
-        for message in messages:
-            chunks = parse_tool_result(message) if message.type == "tool" else None
-            for chunk in chunks or ():
-                if not isinstance(chunk, dict):
-                    continue
-                # Without its url, the chunk's document is no source; the videos it links to still are.
-                if not cls.may_cite(chunk):
-                    chunk = {key: value for key, value in chunk.items() if key != "url"}
-                # A chunk names its own document and the lecture videos it links to.
-                for document in (chunk, *chunk.get("associated_video_lectures", ())):
-                    if document.get("url"):
-                        document_page = DocumentPage.from_url(document["url"])
-                        url = document_page.document_url
-                        titles.setdefault(url, document_page.document_title(document.get("title") or url))
-                        excerpts.setdefault(url, [])
-                if chunk.get("url") and chunk.get("content"):
-                    document_page = DocumentPage.from_url(chunk["url"])
-                    excerpts[document_page.document_url].append(Excerpt(chunk["content"], document_page.page))
-
-        return {url: Source(title=title, url=url, excerpts=tuple(excerpts[url])) for url, title in titles.items()}
-
-    @classmethod
-    def with_numbered_sources(cls, messages: list[BaseMessage]) -> list[BaseMessage]:
-        """`messages` with each tool result showing a document's number among `retrieved_sources`, never its url."""
-        numbers = {url: number for number, url in enumerate(cls.retrieved_sources(messages), start=1)}
-        return [cls._number_tool_result(message, numbers) for message in messages]
-
-    @classmethod
-    def _number_tool_result(cls, message: BaseMessage, numbers: Mapping[str, int]) -> BaseMessage:
-        chunks = parse_tool_result(message) if message.type == "tool" else None
-        if chunks is None:
-            return message
-        numbered = [cls._number_chunk(chunk, numbers) if isinstance(chunk, dict) else chunk for chunk in chunks]
-        return message.model_copy(update={"content": json.dumps(numbered, ensure_ascii=False)})
-
-    @classmethod
-    def _number_chunk(cls, chunk: dict, numbers: Mapping[str, int]) -> dict:
-        """`chunk` and the videos it links to, numbered; a document a reply may not cite gets no number."""
-        numbered = cls._number_document(chunk, numbers if cls.may_cite(chunk) else {})
-        if videos := chunk.get("associated_video_lectures"):
-            numbered["associated_video_lectures"] = [cls._number_document(video, numbers) for video in videos]
-        return numbered
-
-    @staticmethod
-    def _number_document(document: dict, numbers: Mapping[str, int]) -> dict:
-        """`document` led by its `source_number` in place of its url, or with neither when `numbers` has no such url."""
-        rest = {key: value for key, value in document.items() if key != "url"}
-        source = numbers.get(DocumentPage.from_url(document["url"]).document_url) if document.get("url") else None
-        return rest if source is None else {"source_number": source} | rest
+    def retrieved_sources(cls, messages: list[BaseMessage]) -> RetrievedSources:
+        """Every source a reply may cite from the tool results in `messages`, numbered in the order first returned."""
+        return RetrievedSources.from_tool_results(messages, cls.may_cite)
 
     def _route_after_classify(self, state: BotState) -> Node:
         """Course-content requests retrieve material; everything else answers directly."""
