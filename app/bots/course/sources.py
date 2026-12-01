@@ -25,7 +25,9 @@ class DocumentPage:
     def from_url(cls, url: str) -> Self:
         """The document and page `url` opens."""
         document_url, fragment = urldefrag(url)
-        return cls(document_url, parse_int(dict(parse_qsl(fragment)).get("page", "")))
+        page = parse_int(dict(parse_qsl(fragment)).get("page", ""))
+        # Any other fragment stays, e.g. a video's start second.
+        return cls(url if page is None else document_url, page)
 
     def document_title(self, title: str) -> str:
         """`title` without the page it ends on, so it names the document whichever of its pages was retrieved."""

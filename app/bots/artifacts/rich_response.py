@@ -4,7 +4,7 @@ from collections.abc import Collection, Container
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from functools import cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, ClassVar, Literal, Self, Union, get_args
 from urllib.parse import parse_qsl, urlparse
 
@@ -17,10 +17,12 @@ from app.utils import parse_int, time_label
 # A MediaSpace page can't play inline, so its entry plays from SWITCH,
 # the file it is served from, and the page stays linked under the player.
 MEDIASPACE_HOST = "mediaspace.epfl.ch"
-MEDIASPACE_ENTRY_PATH = "/media/t/"
+MEDIASPACE_MEDIA = "media"
 MEDIASPACE_START = "kalturaStartTime"
 SWITCH_HOST = "api.cast.switch.ch"
 SWITCH_PLAY_PATH = "/playManifest/"
+SWITCH_ENTRY = "entryId"
+SWITCH_START = "t"
 SWITCH_PLAY_URL = "https://api.cast.switch.ch/p/113/sp/11300/playManifest/entryId/{entry_id}/format/url/protocol/https/flavorParamIds/6,7"
 
 # JSON reads a LaTeX command written with one backslash, such as `\frac` or `\theta`, as a control character.
@@ -137,12 +139,29 @@ class VideoMoment:
 
     @classmethod
     def from_url(cls, url: str) -> Self | None:
-        """The moment `url` opens; None for a url that is not a MediaSpace entry."""
+        """The moment `url` opens: a SWITCH file at its `#t`, or a MediaSpace entry at its start; None for any other url."""
+        return cls._from_switch_url(url) or cls._from_mediaspace_url(url)
+
+    @classmethod
+    def _from_switch_url(cls, url: str) -> Self | None:
+        """The moment a SWITCH file `url` opens; None for any other url."""
         parts = urlparse(url)
-        if parts.hostname != MEDIASPACE_HOST or not parts.path.startswith(MEDIASPACE_ENTRY_PATH):
+        path = PurePosixPath(parts.path).parts
+        if not _is_switch_file(url) or SWITCH_ENTRY not in path[:-1]:
+            return None
+        start_seconds = parse_int(dict(parse_qsl(parts.fragment)).get(SWITCH_START, "0"))
+        return None if start_seconds is None else cls(path[path.index(SWITCH_ENTRY) + 1], start_seconds)
+
+    @classmethod
+    def _from_mediaspace_url(cls, url: str) -> Self | None:
+        """The moment a MediaSpace page `url` opens; None for any other url."""
+        parts = urlparse(url)
+        # The entry is the third segment of `/media/t/<entry>` and `/media/<title>/<entry>/<category>` alike.
+        path = PurePosixPath(parts.path).parts
+        if parts.hostname != MEDIASPACE_HOST or len(path) < 4 or path[1] != MEDIASPACE_MEDIA:
             return None
         start_seconds = parse_int(dict(parse_qsl(parts.query)).get(MEDIASPACE_START, "0"))
-        return None if start_seconds is None else cls(parts.path.removeprefix(MEDIASPACE_ENTRY_PATH), start_seconds)
+        return None if start_seconds is None else cls(path[3], start_seconds)
 
     @property
     def switch_url(self) -> str:
@@ -228,10 +247,10 @@ class VideoBlock(ResponseBlock):
 
     def _playback(self) -> VideoPlayback:
         """What the player plays and what the link under it opens."""
-        if moment := VideoMoment.from_url(self.video_url):
-            return VideoPlayback(player_url=moment.switch_url, link=self.video_url, timestamp=moment.timestamp)
         if _is_switch_file(self.video_url):
             return VideoPlayback(player_url=self.video_url)
+        if moment := VideoMoment.from_url(self.video_url):
+            return VideoPlayback(player_url=moment.switch_url, link=self.video_url, timestamp=moment.timestamp)
         return VideoPlayback(link=self.video_url)
 
 
