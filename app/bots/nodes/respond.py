@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 from typing_extensions import Self
 
 from app.bots.artifacts.rich_response import (
-    LITERAL_LINE_BREAK,
     CitingBlock,
     ResponseBlock,
     ResponseBlockType,
@@ -18,7 +17,7 @@ from app.bots.artifacts.rich_response import (
     VideoBlock,
     is_video,
     moments_too_close,
-    repair_text,
+    repair_partial_text,
 )
 from app.bots.base import Bot, BotState
 from app.bots.languages import no_answer
@@ -120,13 +119,7 @@ class StreamedReply:
         await stream_text(text, self._write_text)
 
     def _grow_text(self, block: RawBlock) -> None:
-        written = block.get("content") or ""
-        # An unclosed `[[` waits, since it may end as a typed marker, which is dropped with the space before it.
-        if (start := written.rfind("[[")) != -1 and "]]" not in written[start:] and ")]" not in written[start:]:
-            written = written[:start]
-        # What follows a trailing `[`, space, backslash or `\n` decides what it is, so it waits for the next character.
-        written = written.removesuffix("[").rstrip(" ").removesuffix(LITERAL_LINE_BREAK).removesuffix("\\")
-        content = repair_text(written)
+        content = repair_partial_text(block.get("content") or "")
         if block.get("type") == ResponseBlockType.TEXT:
             self._write_block(content)
 

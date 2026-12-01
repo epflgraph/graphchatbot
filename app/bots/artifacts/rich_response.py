@@ -29,9 +29,9 @@ CONTROL_CHARACTERS_AS_LATEX = str.maketrans({"\b": r"\b", "\f": r"\f", "\r": r"\
 # A line break written with two backslashes, which JSON reads as the two characters `\n`.
 LITERAL_LINE_BREAK = r"\n"
 CODE_DELIMITER = "`"
-# A citation marker the model types, with the space before it: `[[1]]`, `[[Source 1, 4]]`, `[[5], [7]]` or `[[1](url)]`.
+# A citation marker the model types, with the space before it: `[[1]]`, `[[Source 1, 4]]`, `[[5], [7]]` or `[[1](url), [2](url)]`.
 TYPED_MARKER = re.compile(
-    r" ?\[(?:\[(?:Source )?\d+(?:, ?(?:Source )?\d+)*\]|\[\d+\](?:, ?\[\d+\])+|\[\d+\]\([^)\s]*\))\]"
+    r" ?\[(?:\[(?:Source )?\d+(?:, ?(?:Source )?\d+)*\]|\[\d+\](?:\([^)\s]*\))?(?:, ?\[\d+\](?:\([^)\s]*\))?)*)\]"
 )
 
 # The title of a collapsible or hint block: no markup and no line break, since Open WebUI shows it as written.
@@ -47,6 +47,15 @@ def repair_text(text: str) -> str:
     # The even spans are outside code.
     spans[::2] = (TYPED_MARKER.sub("", _restore_line_breaks(span)) for span in spans[::2])
     return CODE_DELIMITER.join(spans)
+
+
+def repair_partial_text(text: str) -> str:
+    """`repair_text` of the part of `text`, still being written, that the rest can no longer change."""
+    # An unclosed `[[` may end as a typed marker, which is dropped with the space before it.
+    if (start := text.rfind("[[")) != -1 and "]]" not in text[start:] and ")]" not in text[start:]:
+        text = text[:start]
+    # What follows a trailing `[`, space, backslash or `\n` decides what it is, so it waits for the next character.
+    return repair_text(text.removesuffix("[").rstrip(" ").removesuffix(LITERAL_LINE_BREAK).removesuffix("\\"))
 
 
 def _restore_line_breaks(prose: str) -> str:
