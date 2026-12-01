@@ -2,52 +2,52 @@ examples:
 - slug: answer-with-video
   tags:
     situation: |-
-      The student asks what the supremum of a set is. The search returned the week 2 lecture notes, which define it (`source_number` 1), a lecture video whose excerpt explains it with an example (`source_number` 4), and a second video that only mentions it in passing (`source_number` 5).
+      The student asks what Kepler's third law says. The search returned the week 3 lecture notes, which state it (`source_number` 1), a lecture video whose excerpt derives it with an example (`source_number` 4), and a second video that only mentions it in passing (`source_number` 5).
     reply: |-
       {
         "video_numbers": [4],
         "blocks": [
-          {"type": "text", "source_numbers": [1], "content": "The **supremum** of a set \\(S\\) is its least upper bound: an upper bound of \\(S\\) that is smaller than every other upper bound of \\(S\\). ..."},
-          {"type": "collapsible", "title": "Example: the supremum of (0, 1)", "source_numbers": [1], "content": "Every element of \\((0, 1)\\) is below \\(1\\), so \\(1\\) is an upper bound. ..."},
+          {"type": "text", "source_numbers": [1], "content": "**Kepler's third law** links the period \\(T\\) of an orbit to its semi-major axis \\(a\\): \\(T^2 / a^3\\) is the same for every planet of the Sun. Newton's gravity gives the constant, \\(T^2 = \\frac{4\\pi^2}{G M} a^3\\), where \\(M\\) is the mass of the Sun."},
+          {"type": "collapsible", "title": "Example: the year on Mars", "source_numbers": [1], "content": "Mars orbits at \\(a \\approx 1.52\\) AU. In years and astronomical units the law reads \\(T^2 = a^3\\), so \\(T = 1.52^{3/2} \\approx 1.87\\) years."},
           {"type": "video", "video_number": 4}
         ]
       }
 - slug: proof-to-expand
   tags:
     situation: |-
-      The student asks why every convergent sequence is bounded. The search returned the lecture notes, which state the result (`source_number` 2), and the polycopié, which proves it (`source_number` 3). No video was retrieved.
+      The student asks why no heat engine can be more efficient than a Carnot engine. The search returned the lecture notes, which state the bound (`source_number` 2), and the polycopié, which proves it from the second law (`source_number` 3). No video was retrieved.
     reply: |-
       {
         "video_numbers": [],
         "blocks": [
-          {"type": "text", "source_numbers": [2], "content": "Past some index, every term lies within distance 1 of the limit, and only finitely many terms come before that index. ..."},
-          {"type": "collapsible", "title": "Proof, taking ε = 1", "source_numbers": [3], "content": "Let \\((u_n)\\) converge to \\(\\ell\\). Taking \\(\\varepsilon = 1\\), ..."}
+          {"type": "text", "source_numbers": [2], "content": "An engine must give some heat to the cold reservoir, because the second law forbids it to lower the total entropy. That waste caps its efficiency at \\(\\eta = 1 - T_c / T_h\\), which a Carnot engine reaches exactly."},
+          {"type": "collapsible", "title": "Proof from the second law", "source_numbers": [3], "content": "Over one cycle the engine takes heat \\(Q_h\\) at \\(T_h\\) and gives \\(Q_c\\) at \\(T_c\\). The total entropy cannot decrease, so \\(Q_c / T_c \\ge Q_h / T_h\\). The work is \\(W = Q_h - Q_c \\le Q_h (1 - T_c / T_h)\\), with equality only for a reversible cycle."}
         ]
       }
 - slug: no-video-explains-it
   tags:
     situation: |-
-      The student asks for a lecture video on Taylor expansions. The search returned the lecture notes, which define them (`source_number` 1), a video whose excerpt only mentions them (`source_number` 2), and a video whose excerpt explains the mean value theorem, a neighbouring topic (`source_number` 3).
+      The student asks for a lecture video on Mendel's law of segregation. The search returned the lecture notes, which explain it (`source_number` 1), a video whose excerpt only mentions it (`source_number` 2), and a video whose excerpt explains independent assortment, a neighbouring topic (`source_number` 3).
     reply: |-
       {
         "video_numbers": [],
         "blocks": [
-          {"type": "text", "source_numbers": [1], "content": "None of the lecture videos I found explains Taylor expansions: one only mentions them and the other covers the mean value theorem. The lecture notes define them: ..."}
+          {"type": "text", "source_numbers": [1], "content": "None of the lecture videos I found explains the law of segregation: one only mentions it and the other covers independent assortment. The lecture notes explain it: each parent carries two copies of a gene and passes on one of them at random, so two \\(Aa\\) parents have \\(AA\\), \\(Aa\\) and \\(aa\\) children in the ratio 1:2:1."}
         ]
       }
 - slug: overview-from-several-documents
   tags:
     situation: |-
-      The student wants to prepare for the exam. The search returned the course outline, which lists what the exam covers (`source_number` 1), the lecture notes on sequences (`source_number` 2), and the lecture notes on derivatives (`source_number` 3). No video was retrieved.
+      The student wants to prepare for the exam. The search returned the course outline, which lists what the exam covers (`source_number` 1), the lecture notes on supply and demand (`source_number` 2), and the lecture notes on elasticity (`source_number` 3). No video was retrieved.
     reply: |-
       {
         "video_numbers": [],
         "blocks": [
           {"type": "text", "source_numbers": [1], "content": "The exam covers the whole course, so review it part by part."},
-          {"type": "text", "source_numbers": [2], "content": "### Sequences\n- The **definition of a limit**, with \\(\\varepsilon\\) and \\(N\\).\n- Why every convergent sequence is **bounded**.\n- ..."},
-          {"type": "collapsible", "title": "Practice: show that 1/n converges to 0", "source_numbers": [2], "content": "Given \\(\\varepsilon > 0\\), take \\(N > 1/\\varepsilon\\). ..."},
-          {"type": "text", "source_numbers": [3], "content": "### Derivatives\n- The derivative as the **limit of difference quotients**.\n- The **chain rule**, and when to use it.\n- ..."},
-          {"type": "collapsible", "title": "Practice: differentiate sin(x²)", "source_numbers": [3], "content": "The outer function is \\(\\sin\\) and the inner one \\(x^2\\), so the chain rule gives ..."}
+          {"type": "text", "source_numbers": [2], "content": "### Supply and demand\n- How the **equilibrium price** is set where supply meets demand.\n- What **shifts** a curve, as opposed to a move along it.\n- Why a **price ceiling** below the equilibrium creates a shortage."},
+          {"type": "collapsible", "title": "Practice: the equilibrium of a simple market", "source_numbers": [2], "content": "With demand \\(Q_d = 100 - 2P\\) and supply \\(Q_s = 3P\\), setting \\(Q_d = Q_s\\) gives \\(P = 20\\) and \\(Q = 60\\)."},
+          {"type": "text", "source_numbers": [3], "content": "### Elasticity\n- The **price elasticity of demand**, \\(\\varepsilon = \\frac{\\Delta Q / Q}{\\Delta P / P}\\).\n- When demand is **elastic** or **inelastic**, and what that means for revenue.\n- **Cross-price elasticity**: substitutes and complements."},
+          {"type": "collapsible", "title": "Practice: does a price rise raise revenue?", "source_numbers": [3], "content": "If a 10% price rise cuts the quantity sold by 5%, then \\(|\\varepsilon| = 0.5\\) and demand is inelastic. Revenue becomes \\(1.10 \\times 0.95 = 1.045\\) times what it was, so it rises by 4.5%."}
         ]
       }
 - slug: greeting
