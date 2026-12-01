@@ -8,6 +8,7 @@ examples:
         "video_numbers": [4],
         "blocks": [
           {"type": "text", "source_numbers": [1], "content": "The **supremum** of a set \\(S\\) is its least upper bound: an upper bound of \\(S\\) that is smaller than every other upper bound of \\(S\\). ..."},
+          {"type": "collapsible", "title": "Example: the supremum of (0, 1)", "source_numbers": [1], "content": "Every element of \\((0, 1)\\) is below \\(1\\), so \\(1\\) is an upper bound. ..."},
           {"type": "video", "video_number": 4}
         ]
       }
@@ -32,6 +33,21 @@ examples:
         "video_numbers": [],
         "blocks": [
           {"type": "text", "source_numbers": [1], "content": "None of the lecture videos I found explains Taylor expansions: one only mentions them and the other covers the mean value theorem. The lecture notes define them: ..."}
+        ]
+      }
+- slug: overview-from-several-documents
+  tags:
+    situation: |-
+      The student wants to prepare for the exam. The search returned the course outline, which lists what the exam covers (`source_number` 1), the lecture notes on sequences (`source_number` 2), and the lecture notes on derivatives (`source_number` 3). No video was retrieved.
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [1], "content": "The exam covers the whole course, so review it part by part."},
+          {"type": "text", "source_numbers": [2], "content": "### Sequences\n- The **definition of a limit**, with \\(\\varepsilon\\) and \\(N\\).\n- Why every convergent sequence is **bounded**.\n- ..."},
+          {"type": "collapsible", "title": "Practice: show that 1/n converges to 0", "source_numbers": [2], "content": "Given \\(\\varepsilon > 0\\), take \\(N > 1/\\varepsilon\\). ..."},
+          {"type": "text", "source_numbers": [3], "content": "### Derivatives\n- The derivative as the **limit of difference quotients**.\n- The **chain rule**, and when to use it.\n- ..."},
+          {"type": "collapsible", "title": "Practice: differentiate sin(x²)", "source_numbers": [3], "content": "The outer function is \\(\\sin\\) and the inner one \\(x^2\\), so the chain rule gives ..."}
         ]
       }
 - slug: greeting

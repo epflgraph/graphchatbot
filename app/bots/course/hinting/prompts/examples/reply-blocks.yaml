@@ -48,6 +48,21 @@ examples:
           {"type": "text", "source_numbers": [2], "content": "The chapter on orbits in the lecture notes explains them. None of the lecture videos I found covers them."}
         ]
       }
+- slug: overview-from-several-documents
+  tags:
+    situation: |-
+      The student wants to prepare for the exam. The search returned the course outline, which lists what the exam covers (`source_number` 1), the lecture notes on sequences (`source_number` 2), and the lecture notes on derivatives (`source_number` 3). No video was retrieved.
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [1], "content": "The exam covers the whole course, so review it part by part."},
+          {"type": "text", "source_numbers": [2], "content": "### Sequences\n- The **definition of a limit**, with \\(\\varepsilon\\) and \\(N\\).\n- Why every convergent sequence is **bounded**.\n- ..."},
+          {"type": "hint", "title": "Practice: is every bounded sequence convergent?", "source_numbers": [2], "content": "Look for a sequence that stays between \\(-1\\) and \\(1\\) but never settles. ..."},
+          {"type": "text", "source_numbers": [3], "content": "### Derivatives\n- The derivative as the **limit of difference quotients**.\n- The **chain rule**, and when to use it.\n- ..."},
+          {"type": "hint", "title": "Practice: differentiate sin(x²)", "source_numbers": [3], "content": "Which function is applied first, and which one to its result? ..."}
+        ]
+      }
 - slug: greeting
   tags:
     situation: |-
