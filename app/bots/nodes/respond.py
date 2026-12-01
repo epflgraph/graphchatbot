@@ -18,7 +18,7 @@ from app.bots.artifacts.rich_response import (
     VideoBlock,
     is_video,
     moments_too_close,
-    repair_escaping,
+    repair_text,
 )
 from app.bots.base import Bot, BotState
 from app.bots.languages import no_answer
@@ -120,9 +120,13 @@ class StreamedReply:
         await stream_text(text, self._write_text)
 
     def _grow_text(self, block: RawBlock) -> None:
-        # What follows a trailing backslash or `\n` decides what it is, so it waits for the next character.
-        written = (block.get("content") or "").removesuffix(LITERAL_LINE_BREAK).removesuffix("\\")
-        content = repair_escaping(written)
+        written = block.get("content") or ""
+        # An unclosed `[[` waits, since it may end as a typed marker, which is dropped with the space before it.
+        if (start := written.rfind("[[")) != -1 and "]]" not in written[start:] and ")]" not in written[start:]:
+            written = written[:start]
+        # What follows a trailing `[`, space, backslash or `\n` decides what it is, so it waits for the next character.
+        written = written.removesuffix("[").rstrip(" ").removesuffix(LITERAL_LINE_BREAK).removesuffix("\\")
+        content = repair_text(written)
         if block.get("type") == ResponseBlockType.TEXT:
             self._write_block(content)
 

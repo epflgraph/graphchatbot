@@ -1,5 +1,6 @@
 import html
 import json
+import re
 from collections.abc import Collection, Container
 from dataclasses import asdict, dataclass
 from enum import StrEnum
@@ -28,6 +29,10 @@ CONTROL_CHARACTERS_AS_LATEX = str.maketrans({"\b": r"\b", "\f": r"\f", "\r": r"\
 # A line break written with two backslashes, which JSON reads as the two characters `\n`.
 LITERAL_LINE_BREAK = r"\n"
 CODE_DELIMITER = "`"
+# A citation marker the model types, with the space before it: `[[1]]`, `[[Source 1, 4]]`, `[[5], [7]]` or `[[1](url)]`.
+TYPED_MARKER = re.compile(
+    r" ?\[(?:\[(?:Source )?\d+(?:, ?(?:Source )?\d+)*\]|\[\d+\](?:, ?\[\d+\])+|\[\d+\]\([^)\s]*\))\]"
+)
 
 # The title of a collapsible or hint block: no markup and no line break, since Open WebUI shows it as written.
 COLLAPSIBLE_TITLE_PATTERN = r"^[^$\\`*\n]+$"
@@ -36,10 +41,11 @@ COLLAPSIBLE_TITLE_PATTERN = r"^[^$\\`*\n]+$"
 MIN_SECONDS_BETWEEN_MOMENTS = 300
 
 
-def repair_escaping(text: str) -> str:
-    """`text` as the model meant it, with the LaTeX commands and line breaks JSON escaping garbled put back."""
+def repair_text(text: str) -> str:
+    """`text` as the model meant it: the LaTeX commands and line breaks JSON escaping garbled put back, no typed marker."""
     spans = text.translate(CONTROL_CHARACTERS_AS_LATEX).split(CODE_DELIMITER)
-    spans[::2] = map(_restore_line_breaks, spans[::2])  # the even spans are outside code
+    # The even spans are outside code.
+    spans[::2] = (TYPED_MARKER.sub("", _restore_line_breaks(span)) for span in spans[::2])
     return CODE_DELIMITER.join(spans)
 
 
@@ -52,8 +58,8 @@ def _restore_line_breaks(prose: str) -> str:
     return restored
 
 
-# A block's text, with its LaTeX commands and line breaks restored.
-BlockText = Annotated[str, AfterValidator(repair_escaping)]
+# A block's text, with its LaTeX commands and line breaks restored and no typed marker.
+BlockText = Annotated[str, AfterValidator(repair_text)]
 
 
 class ResponseBlockType(StrEnum):
