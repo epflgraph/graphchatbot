@@ -28,13 +28,24 @@ examples:
 - slug: asks-for-a-video
   tags:
     situation: |-
-      The student asks whether a lecture video explains eigenvalues. The search returned two videos: one that only mentions them (`source_number` 1), and one whose excerpt explains them (`source_number` 3).
+      The student asks whether a lecture video explains the Doppler effect. The search returned two videos: one that only mentions it (`source_number` 1), and one whose excerpt explains it (`source_number` 3).
     reply: |-
       {
         "video_numbers": [3],
         "blocks": [
-          {"type": "text", "source_numbers": [], "content": "Yes, this lecture explains them, starting from where it introduces them:"},
+          {"type": "text", "source_numbers": [], "content": "Yes, this lecture explains it, starting from where it introduces it:"},
           {"type": "video", "video_number": 3}
+        ]
+      }
+- slug: no-video-explains-it
+  tags:
+    situation: |-
+      The student asks what material explains Kepler's laws. The search returned the lecture notes chapter on orbits, which explains them (`source_number` 2), and two lecture videos whose excerpts cover other topics (`source_number` 1 and 4).
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [2], "content": "The chapter on orbits in the lecture notes explains them. None of the lecture videos I found covers them."}
         ]
       }
 - slug: greeting
