@@ -95,7 +95,7 @@ class CitingBlock(ResponseBlock):
 
 
 class TextBlock(CitingBlock):
-    """A paragraph the student sees as-is."""
+    """Text the student sees as-is, in Markdown, under headings when it has several parts."""
 
     TEMPLATE_NAME = "text.md"
 
