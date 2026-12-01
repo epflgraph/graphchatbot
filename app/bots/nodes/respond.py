@@ -203,10 +203,15 @@ class RespondNode:
         announce(STATUS_RESPONDING, runtime)
 
         schema = self._config.response_schema
-        reply = StreamedReply(schema, self._config.retrieved_sources(state["messages"]), runtime.stream_writer)
+        sources = self._config.retrieved_sources(state["messages"])
+        reply = StreamedReply(schema, sources, runtime.stream_writer)
+        videos = tuple(number for number, source in enumerate(sources.sources, start=1) if is_video(source.url))
         compiler = self._config.compiler
         response = await stream_structured_response(
-            bot.model_for(compiler.config.model_choice), compiler.compile(bot, state), schema, reply.grow
+            bot.model_for(compiler.config.model_choice),
+            compiler.compile(bot, state),
+            schema.restrict_videos_to(videos),
+            reply.grow,
         )
         # A failed call's last block may be half-written, so only a complete response has it processed.
         if response is not None:

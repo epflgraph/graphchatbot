@@ -5,10 +5,10 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
-from typing import Annotated, Any, ClassVar, Literal, Self, get_args
+from typing import Annotated, Any, ClassVar, Literal, Self, Union, get_args
 from urllib.parse import parse_qsl, urlparse
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, create_model
 from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
@@ -269,6 +269,24 @@ class RichResponse(BaseModel):
     def field_descriptions(cls, exclude: Collection[str] = ()) -> dict[str, str]:
         """The description of each field, except those in `exclude`."""
         return {name: field.description for name, field in cls.model_fields.items() if name not in exclude}
+
+    @classmethod
+    def restrict_videos_to(cls, video_numbers: tuple[int, ...]) -> type[Self]:
+        """This reply's schema with only `video_numbers` allowed as videos, and no video at all when it is empty."""
+        block_union = _block_union(cls)
+        blocks = tuple(block for block in get_args(block_union) or (block_union,) if not issubclass(block, VideoBlock))
+        videos = tuple[()]
+        if video_numbers:
+            number = Literal[video_numbers]
+            field = VideoBlock.model_fields["video_number"]
+            blocks += (create_model(VideoBlock.__name__, __base__=VideoBlock, video_number=(number, field)),)
+            videos = tuple[number, ...]
+        return create_model(
+            cls.__name__,
+            __base__=cls,
+            video_numbers=(videos, cls.model_fields["video_numbers"]),
+            blocks=(tuple[Union[blocks], ...], cls.model_fields["blocks"]),
+        )
 
     @classmethod
     def validate_block(cls, data: dict[str, Any]) -> ResponseBlock:
