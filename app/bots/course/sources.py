@@ -46,13 +46,15 @@ class RetrievedSources(NumberedSources):
         """Every source a reply may cite from the tool results in `messages`, in the order first returned."""
         # Earlier turns' tool results never reach the transcript, so every one here is this turn's.
         chunks = (chunk for message in messages for chunk in _chunks(message) or () if isinstance(chunk, dict))
-        # A file retrieved at several pages is one source, so no two of a reply's sources are the same file.
+        # A file retrieved at several pages, or a video at several moments, is one source, so no two of a reply's
+        # sources are the same file; a video opens at the moment first retrieved.
         sources = {}
         for chunk in chunks:
             for named in _sources_named_by(chunk, citable=may_cite(chunk)):
-                known = sources.setdefault(named.url, named)
+                document_url = urldefrag(named.url).url
+                known = sources.setdefault(document_url, named)
                 if known is not named:
-                    sources[named.url] = replace(known, excerpts=known.excerpts + named.excerpts)
+                    sources[document_url] = replace(known, excerpts=known.excerpts + named.excerpts)
         return cls(tuple(sources.values()), may_cite)
 
     def number_tool_results(self, messages: list[BaseMessage]) -> list[BaseMessage]:
@@ -81,8 +83,9 @@ class RetrievedSources(NumberedSources):
 
     def _number(self, url: str) -> int | None:
         """The `source_number` of the document `url` opens; None when it is none of the sources."""
-        document_url = DocumentPage.from_url(url).document_url
-        return next((number for number, source in enumerate(self.sources, start=1) if source.url == document_url), None)
+        document_url = urldefrag(url).url
+        documents = [urldefrag(source.url).url for source in self.sources]
+        return documents.index(document_url) + 1 if document_url in documents else None
 
 
 def _chunks(message: BaseMessage) -> list | None:

@@ -21,8 +21,6 @@ MEDIASPACE_MEDIA = "media"
 MEDIASPACE_START = "kalturaStartTime"
 SWITCH_HOST = "api.cast.switch.ch"
 SWITCH_PLAY_PATH = "/playManifest/"
-SWITCH_ENTRY = "entryId"
-SWITCH_START = "t"
 SWITCH_PLAY_URL = "https://api.cast.switch.ch/p/113/sp/11300/playManifest/entryId/{entry_id}/format/url/protocol/https/flavorParamIds/6,7"
 
 # JSON reads a LaTeX command written with one backslash, such as `\frac` or `\theta`, as a control character.
@@ -139,22 +137,7 @@ class VideoMoment:
 
     @classmethod
     def from_url(cls, url: str) -> Self | None:
-        """The moment `url` opens: a SWITCH file at its `#t`, or a MediaSpace entry at its start; None for any other url."""
-        return cls._from_switch_url(url) or cls._from_mediaspace_url(url)
-
-    @classmethod
-    def _from_switch_url(cls, url: str) -> Self | None:
-        """The moment a SWITCH file `url` opens; None for any other url."""
-        parts = urlparse(url)
-        path = PurePosixPath(parts.path).parts
-        if not _is_switch_file(url) or SWITCH_ENTRY not in path[:-1]:
-            return None
-        start_seconds = parse_int(dict(parse_qsl(parts.fragment)).get(SWITCH_START, "0"))
-        return None if start_seconds is None else cls(path[path.index(SWITCH_ENTRY) + 1], start_seconds)
-
-    @classmethod
-    def _from_mediaspace_url(cls, url: str) -> Self | None:
-        """The moment a MediaSpace page `url` opens; None for any other url."""
+        """The moment `url` opens; None for a url that is not a MediaSpace entry."""
         parts = urlparse(url)
         # The entry is the third segment of `/media/t/<entry>` and `/media/<title>/<entry>/<category>` alike.
         path = PurePosixPath(parts.path).parts
@@ -247,10 +230,10 @@ class VideoBlock(ResponseBlock):
 
     def _playback(self) -> VideoPlayback:
         """What the player plays and what the link under it opens."""
-        if _is_switch_file(self.video_url):
-            return VideoPlayback(player_url=self.video_url)
         if moment := VideoMoment.from_url(self.video_url):
             return VideoPlayback(player_url=moment.switch_url, link=self.video_url, timestamp=moment.timestamp)
+        if _is_switch_file(self.video_url):
+            return VideoPlayback(player_url=self.video_url)
         return VideoPlayback(link=self.video_url)
 
 
