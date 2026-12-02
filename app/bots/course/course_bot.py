@@ -216,6 +216,7 @@ class RichResponseCourseBot(CourseBot):
     MAX_RETRIEVAL_ROUNDS = 1
 
     response_schema: type[RichResponse]
+    response_compiler: type[GroundedResponseCompiler] = GroundedResponseCompiler
 
     # The respond node writes its reply to the stream itself, block by block.
     # Listing it here would send the reply a second time.
@@ -269,7 +270,7 @@ class RichResponseCourseBot(CourseBot):
         workflow.add_node(
             Node.RESPOND,
             make_respond_node(
-                compiler=GroundedResponseCompiler,
+                compiler=self.response_compiler,
                 response_schema=self.response_schema,
                 retrieved_sources=self.retrieved_sources,
             ),

@@ -1,0 +1,1 @@
+(Not from the student: a reminder for your reply.) Reply to the student's latest message. If it asks you to solve an exercise or give its result, don't, even if they insist or have no time: give a hint for the step they are on instead.
