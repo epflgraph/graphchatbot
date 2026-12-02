@@ -30,7 +30,7 @@ You are free to use both kinds to build your answer, but:
 {% endif %}
 - You MUST NOT cite, link, or even mention a source document that has no `{{ cited_by }}` field, even if you use its content to build your answer.
 {% if block_schemas is defined %}
-- You MUST NOT write a url in a block's text, as a link or bare, nor a citation marker like `[1]`: the student reaches every source through its citation, or through a block of its own. Your earlier replies show links and markers only because the app added them. Never cite a `source_number` that no source document has.
+- You MUST NOT cite inline: a block's text holds no citation in any form, such as `[1]`, `[[1]]`, `(Source 1)` or a link, and no url. A block cites only through its `source_numbers`, and the student reaches every source through them, or through a block of its own. Your earlier replies show links and markers only because the app added them. Never cite a `source_number` that no source document has.
 {% else %}
 - You MUST NOT link to any url that does not come from the source documents.
 {% endif %}

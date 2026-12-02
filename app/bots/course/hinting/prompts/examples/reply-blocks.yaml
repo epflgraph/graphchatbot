@@ -2,39 +2,65 @@ examples:
 - slug: stuck-on-exercise
   tags:
     situation: |-
-      The student is stuck on an exercise that asks them to show that \(1/n\) converges to 0. The search returned the lecture notes, which define convergence (`source_number` 2), the exercise sheet, which has no `source_number`, and a lecture video whose excerpt works through a similar proof (`source_number` 5).
+      The student is stuck on an exercise that asks how likely two parents who both carry the cystic fibrosis allele are to have an affected child. The search returned the lecture notes on Mendelian inheritance (`source_number` 2), the exercise sheet, which has no `source_number`, and a lecture video whose excerpt works through a similar cross (`source_number` 5).
     reply: |-
       {
         "video_numbers": [5],
         "blocks": [
           {"type": "text", "source_numbers": [], "content": "Let's get there step by step."},
-          {"type": "hint", "title": "The definition to start from", "source_numbers": [2], "content": "Write out what \\(u_n \\to 0\\) means, with \\(\\varepsilon\\) and \\(N\\). ..."},
-          {"type": "hint", "title": "Choosing N for a given ε", "source_numbers": [], "content": "Given \\(\\varepsilon > 0\\), for which \\(n\\) is \\(1/n < \\varepsilon\\)? ..."},
+          {"type": "hint", "title": "What each parent can pass on", "source_numbers": [2], "content": "Both parents are \\(Aa\\). Which alleles can each of them give a child, and how likely is each one?"},
+          {"type": "hint", "title": "Counting the outcomes", "source_numbers": [], "content": "Draw the Punnett square for \\(Aa \\times Aa\\). In how many of its four boxes is the child \\(aa\\)?"},
           {"type": "video", "video_number": 5}
         ]
       }
 - slug: asks-for-the-solution
   tags:
     situation: |-
-      The student asks for the full solution of exercise 3. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on the theorem it needs (`source_number` 1). No video was retrieved.
+      The student asks for the full solution of exercise 3, which asks for the period of a satellite orbiting 400 km above the Earth. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Kepler's third law (`source_number` 1). No video was retrieved.
     reply: |-
       {
         "video_numbers": [],
         "blocks": [
           {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own."},
-          {"type": "hint", "title": "Where to start", "source_numbers": [1], "content": "Exercise 3 applies a theorem from the lecture. Which of its hypotheses do you need to check first? ..."}
+          {"type": "hint", "title": "Where to start", "source_numbers": [1], "content": "Kepler's third law links the period to the radius of the orbit. Is that radius 400 km, or is it measured from somewhere else?"}
         ]
       }
 - slug: asks-for-a-video
   tags:
     situation: |-
-      The student asks whether a lecture video explains eigenvalues. The search returned two videos: one that only mentions them (`source_number` 1), and one whose excerpt explains them (`source_number` 3).
+      The student asks whether a lecture video explains why a guitar string has a definite pitch. The search returned two videos: one that only mentions it (`source_number` 1), and one whose excerpt explains it (`source_number` 3).
     reply: |-
       {
         "video_numbers": [3],
         "blocks": [
-          {"type": "text", "source_numbers": [], "content": "Yes, this lecture explains them, starting from where it introduces them:"},
+          {"type": "text", "source_numbers": [], "content": "Yes, this lecture explains it, starting from where it introduces it:"},
           {"type": "video", "video_number": 3}
+        ]
+      }
+- slug: no-video-explains-it
+  tags:
+    situation: |-
+      The student asks what material explains comparative advantage. The search returned the lecture notes chapter on international trade, which explains it (`source_number` 2), and two lecture videos whose excerpts cover other topics (`source_number` 1 and 4).
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [2], "content": "The chapter on international trade in the lecture notes explains it. None of the lecture videos I found covers it."}
+        ]
+      }
+- slug: overview-from-several-documents
+  tags:
+    situation: |-
+      The student wants to prepare for the exam. The search returned the course outline, which lists what the exam covers (`source_number` 1), the lecture notes on the first law of thermodynamics (`source_number` 2), and the lecture notes on heat engines (`source_number` 3). No video was retrieved.
+    reply: |-
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [1], "content": "The exam covers the whole course, so review it part by part."},
+          {"type": "text", "source_numbers": [2], "content": "### The first law\n- **Internal energy**, heat and work: \\(\\Delta U = Q - W\\).\n- The work a gas does, \\(W = \\int p \\, dV\\), in **isothermal** and **adiabatic** processes.\n- **Heat capacities** at constant volume and at constant pressure."},
+          {"type": "hint", "title": "Practice: why does a gas cool when it expands adiabatically?", "source_numbers": [2], "content": "No heat enters, so \\(Q = 0\\). Where does the energy for the work the gas does come from?"},
+          {"type": "text", "source_numbers": [3], "content": "### Heat engines\n- The **efficiency** of an engine, \\(\\eta = W / Q_h\\).\n- The four steps of the **Carnot cycle**.\n- Why no engine beats \\(1 - T_c / T_h\\)."},
+          {"type": "hint", "title": "Practice: the best efficiency between 300 K and 600 K", "source_numbers": [3], "content": "Which temperatures go into the Carnot bound, and why must they be in kelvin?"}
         ]
       }
 - slug: greeting

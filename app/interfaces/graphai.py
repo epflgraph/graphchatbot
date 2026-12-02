@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+from datetime import datetime
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -13,6 +14,21 @@ logger = logging.getLogger(__name__)
 # Scalars as the endpoint sometimes sends them: booleans and nulls serialized
 # as their string forms by at least one index (e.g. the case-studies one).
 STRING_SCALARS = {"None": None, "True": True, "False": False}
+
+# How the index writes when a video chunk starts: minutes, seconds and their fraction, or an SRT time.
+VIDEO_START_TIME_FORMATS = ("%M:%S,%f", "%M:%S:%f", "%H:%M:%S,%f")
+
+
+def _parse_video_start_time(start_time: str) -> int | None:
+    """The second a start time names; None when it is in none of `VIDEO_START_TIME_FORMATS`."""
+    for time_format in VIDEO_START_TIME_FORMATS:
+        try:
+            start = datetime.strptime(start_time, time_format)
+        except ValueError:
+            continue
+        return start.hour * 3600 + start.minute * 60 + start.second
+    logger.warning("Unreadable video start time %r; the video plays from its start", start_time)
+    return None
 
 
 class RAGChunk(BaseModel):
@@ -33,6 +49,8 @@ class RAGChunk(BaseModel):
     # LNCM format ('L1C2') on some indexes, a plain integer on others.
     number: int | str | None = None
     associated_video_lectures: list["RAGChunk"] | None = None
+    # Where a video chunk's excerpt starts in its video, so its link can open there; in one of `VIDEO_START_TIME_FORMATS`.
+    video_start_time: str | None = Field(default=None, alias="start_time")
 
     @model_validator(mode="before")
     @classmethod
@@ -49,6 +67,12 @@ class RAGChunk(BaseModel):
         if self.type is None:
             return None
         return f"{self.type}: {self.subtype}" if self.subtype is not None else self.type
+
+    @property
+    def link(self) -> str | None:
+        """`original_link`, opening at the second a video chunk starts when the index gives it."""
+        start = _parse_video_start_time(self.video_start_time) if self.original_link and self.video_start_time else None
+        return self.original_link if start is None else f"{self.original_link}#t={start}"
 
     def to_dict(self) -> dict:
         return self.model_dump(exclude_none=True, by_alias=True)

@@ -143,7 +143,7 @@ class CourseBot(Bot):
                 "title": chunk.title if has_url else None,
                 "week": chunk.week,
                 "number": chunk.number,
-                "url": chunk.original_link or None,
+                "url": chunk.link or None,
                 "page": chunk.page,
                 "position": chunk.position,
                 "content": content,

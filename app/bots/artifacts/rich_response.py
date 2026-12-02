@@ -1,14 +1,15 @@
 import html
 import json
+import re
 from collections.abc import Collection, Container
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from functools import cache
-from pathlib import Path
-from typing import Annotated, Any, ClassVar, Literal, Self, get_args
+from pathlib import Path, PurePosixPath
+from typing import Annotated, Any, ClassVar, Literal, Self, Union, get_args
 from urllib.parse import parse_qsl, urlparse
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, create_model
 from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
@@ -17,7 +18,7 @@ from app.utils import parse_int, time_label
 # A MediaSpace page can't play inline, so its entry plays from SWITCH,
 # the file it is served from, and the page stays linked under the player.
 MEDIASPACE_HOST = "mediaspace.epfl.ch"
-MEDIASPACE_ENTRY_PATH = "/media/t/"
+MEDIASPACE_MEDIA = "media"
 MEDIASPACE_START = "kalturaStartTime"
 SWITCH_HOST = "api.cast.switch.ch"
 SWITCH_PLAY_PATH = "/playManifest/"
@@ -28,6 +29,10 @@ CONTROL_CHARACTERS_AS_LATEX = str.maketrans({"\b": r"\b", "\f": r"\f", "\r": r"\
 # A line break written with two backslashes, which JSON reads as the two characters `\n`.
 LITERAL_LINE_BREAK = r"\n"
 CODE_DELIMITER = "`"
+# A citation marker the model types, with the space before it: `[[1]]`, `[[Source 1, 4]]`, `[[5], [7]]` or `[[1](url), [2](url)]`.
+TYPED_MARKER = re.compile(
+    r" ?\[(?:\[(?:Source )?\d+(?:, ?(?:Source )?\d+)*\]|\[\d+\](?:\([^)\s]*\))?(?:, ?\[\d+\](?:\([^)\s]*\))?)*)\]"
+)
 
 # The title of a collapsible or hint block: no markup and no line break, since Open WebUI shows it as written.
 COLLAPSIBLE_TITLE_PATTERN = r"^[^$\\`*\n]+$"
@@ -36,11 +41,21 @@ COLLAPSIBLE_TITLE_PATTERN = r"^[^$\\`*\n]+$"
 MIN_SECONDS_BETWEEN_MOMENTS = 300
 
 
-def repair_escaping(text: str) -> str:
-    """`text` as the model meant it, with the LaTeX commands and line breaks JSON escaping garbled put back."""
+def repair_text(text: str) -> str:
+    """`text` as the model meant it: the LaTeX commands and line breaks JSON escaping garbled put back, no typed marker."""
     spans = text.translate(CONTROL_CHARACTERS_AS_LATEX).split(CODE_DELIMITER)
-    spans[::2] = map(_restore_line_breaks, spans[::2])  # the even spans are outside code
+    # The even spans are outside code.
+    spans[::2] = (TYPED_MARKER.sub("", _restore_line_breaks(span)) for span in spans[::2])
     return CODE_DELIMITER.join(spans)
+
+
+def repair_partial_text(text: str) -> str:
+    """`repair_text` of the part of `text`, still being written, that the rest can no longer change."""
+    # An unclosed `[[` may end as a typed marker, which is dropped with the space before it.
+    if (start := text.rfind("[[")) != -1 and "]]" not in text[start:] and ")]" not in text[start:]:
+        text = text[:start]
+    # What follows a trailing `[`, space, backslash or `\n` decides what it is, so it waits for the next character.
+    return repair_text(text.removesuffix("[").rstrip(" ").removesuffix(LITERAL_LINE_BREAK).removesuffix("\\"))
 
 
 def _restore_line_breaks(prose: str) -> str:
@@ -52,8 +67,8 @@ def _restore_line_breaks(prose: str) -> str:
     return restored
 
 
-# A block's text, with its LaTeX commands and line breaks restored.
-BlockText = Annotated[str, AfterValidator(repair_escaping)]
+# A block's text, with its LaTeX commands and line breaks restored and no typed marker.
+BlockText = Annotated[str, AfterValidator(repair_text)]
 
 
 class ResponseBlockType(StrEnum):
@@ -95,7 +110,7 @@ class CitingBlock(ResponseBlock):
 
 
 class TextBlock(CitingBlock):
-    """A paragraph the student sees as-is."""
+    """Text the student sees as-is, in Markdown, under a heading of its own when the reply has several parts."""
 
     TEMPLATE_NAME = "text.md"
 
@@ -139,10 +154,12 @@ class VideoMoment:
     def from_url(cls, url: str) -> Self | None:
         """The moment `url` opens; None for a url that is not a MediaSpace entry."""
         parts = urlparse(url)
-        if parts.hostname != MEDIASPACE_HOST or not parts.path.startswith(MEDIASPACE_ENTRY_PATH):
+        # The entry is the third segment of `/media/t/<entry>` and `/media/<title>/<entry>/<category>` alike.
+        path = PurePosixPath(parts.path).parts
+        if parts.hostname != MEDIASPACE_HOST or len(path) < 4 or path[1] != MEDIASPACE_MEDIA:
             return None
         start_seconds = parse_int(dict(parse_qsl(parts.query)).get(MEDIASPACE_START, "0"))
-        return None if start_seconds is None else cls(parts.path.removeprefix(MEDIASPACE_ENTRY_PATH), start_seconds)
+        return None if start_seconds is None else cls(path[3], start_seconds)
 
     @property
     def switch_url(self) -> str:
@@ -269,6 +286,24 @@ class RichResponse(BaseModel):
     def field_descriptions(cls, exclude: Collection[str] = ()) -> dict[str, str]:
         """The description of each field, except those in `exclude`."""
         return {name: field.description for name, field in cls.model_fields.items() if name not in exclude}
+
+    @classmethod
+    def restrict_videos_to(cls, video_numbers: tuple[int, ...]) -> type[Self]:
+        """This reply's schema with only `video_numbers` allowed as videos, and no video at all when it is empty."""
+        block_union = _block_union(cls)
+        blocks = tuple(block for block in get_args(block_union) or (block_union,) if not issubclass(block, VideoBlock))
+        videos = tuple[()]
+        if video_numbers:
+            number = Literal[video_numbers]
+            field = VideoBlock.model_fields["video_number"]
+            blocks += (create_model(VideoBlock.__name__, __base__=VideoBlock, video_number=(number, field)),)
+            videos = tuple[number, ...]
+        return create_model(
+            cls.__name__,
+            __base__=cls,
+            video_numbers=(videos, cls.model_fields["video_numbers"]),
+            blocks=(tuple[Union[blocks], ...], cls.model_fields["blocks"]),
+        )
 
     @classmethod
     def validate_block(cls, data: dict[str, Any]) -> ResponseBlock:
