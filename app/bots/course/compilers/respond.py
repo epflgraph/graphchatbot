@@ -29,3 +29,9 @@ class GroundedResponseCompiler(ResponseCompiler):
     def context_fields(cls, bot: "RichResponseCourseBot", state: Mapping[str, Any]) -> dict[str, Any]:
         messages = bot.retrieved_sources(state["messages"]).number_tool_results(state["messages"])
         return super().context_fields(bot, state) | {"messages": tuple(messages), "lang_code": state.get("lang_code")}
+
+
+class HintingResponseCompiler(GroundedResponseCompiler):
+    """The grounded reply, closed by a reminder not to give the solution away."""
+
+    config = GroundedResponseCompiler.config.model_copy(update={"user_template": "respond-usr.md"})
