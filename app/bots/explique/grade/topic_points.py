@@ -108,7 +108,10 @@ def _cap_points(points: tuple[str, ...]) -> tuple[str, ...]:
 
 async def _derive_sourced_points(bot: Bot, topic: Topic, max_attempts: int) -> tuple[str, ...] | None:
     """Points from fresh material, tried up to `max_attempts` times, else the ones cached earlier.
-    Empty when the material doesn't teach the topic, None when no answer came."""
+    Empty when the material doesn't teach the topic or the course has no index, None when no answer came."""
+    if bot.index is None:
+        return ()
+
     for attempt in range(1, max_attempts + 1):
         material = await fetch_topic_material(bot.index, topic.name)
         points = await _derive_points_once(bot, topic, material) if material else None
