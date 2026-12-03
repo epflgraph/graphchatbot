@@ -50,15 +50,12 @@ class ExpliqueGradeBot(ExpliqueBot):
     Subclasses must define: name, index, course_id, course_bot, groups.
     """
 
-    # Course index (RAG).
-    index: str
-
     # The Moodle course this bot's gates live in. Not optional: the menu comes from that
     # course's quizzes, so a bot without one has no exercise to run.
     course_id: int
 
-    # The name of the course's own chatbot: the Open WebUI model the explique feedback revision links open.
-    course_bot: str
+    # The course's chatbot that the recap's Revise links open, or None for a course without one.
+    course_bot: str | None
 
     # The topics this course's quizzes are tagged with, republished by every polling pass.
     topics: Topics = Topics()

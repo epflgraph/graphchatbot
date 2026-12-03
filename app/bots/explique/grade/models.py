@@ -1,7 +1,8 @@
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing_extensions import Self
 
 
 class GradeStudentIntent(StrEnum):
@@ -39,10 +40,16 @@ class PointsProvenance(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    index: str
+    index: str | None
     topic: str
     sourced: bool
     derived_at: datetime
+
+    @model_validator(mode="after")
+    def _sourced_requires_index(self) -> Self:
+        if self.sourced and self.index is None:
+            raise ValueError("sourced points require an index")
+        return self
 
 
 class PointsProgress(BaseModel):
