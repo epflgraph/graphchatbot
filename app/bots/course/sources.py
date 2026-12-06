@@ -54,7 +54,10 @@ class RetrievedSources(NumberedSources):
                 document_url = urldefrag(named.url).url
                 known = sources.setdefault(document_url, named)
                 if known is not named:
-                    sources[document_url] = replace(known, excerpts=known.excerpts + named.excerpts)
+                    excerpts = sorted(
+                        known.excerpts + named.excerpts, key=lambda excerpt: (excerpt.page is None, excerpt.page or 0)
+                    )
+                    sources[document_url] = replace(known, excerpts=tuple(excerpts))
         return cls(tuple(sources.values()), may_cite)
 
     def number_tool_results(self, messages: list[BaseMessage]) -> list[BaseMessage]:
