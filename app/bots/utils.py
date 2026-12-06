@@ -1,7 +1,6 @@
 import asyncio
-from collections import Counter
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass, replace
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from langgraph.runtime import Runtime
@@ -33,7 +32,7 @@ class Excerpt:
 
 @dataclass(frozen=True)
 class Source:
-    """A retrieved document, listed under a reply that cites it."""
+    """A retrieved document, listed under a reply that cites it or shows its video."""
 
     title: str
     url: str
@@ -55,14 +54,9 @@ class NumberedSources:
         """The url of source `number`; empty when it is none of the sources."""
         return self.sources[number - 1].url if number in self else ""
 
-    def events(self) -> Iterator[Source]:
-        """Each source in order, as Open WebUI receives it."""
-        # Open WebUI tells sources apart by title, so a repeated one is numbered.
-        titles = Counter()
-        for source in self.sources:
-            titles[source.title] += 1
-            count = titles[source.title]
-            yield source if count == 1 else replace(source, title=f"{source.title} ({count})")
+    def source(self, number: int) -> Source:
+        """Source `number`."""
+        return self.sources[number - 1]
 
 
 # What a turn streams to the user: a status line, a cited source, or reply text.

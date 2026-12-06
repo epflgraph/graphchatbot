@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage
@@ -58,12 +59,12 @@ class RespondNodeConfig(BaseModel):
 class StreamedReply:
     """A reply written onto the stream while the model writes it.
 
-    Every source the reply may cite goes out first, in the order the model numbers them: Open WebUI
-    numbers sources as they arrive, so a number the model writes is the one the student sees. The model
+    A source's citation chip goes out the first time a complete block cites it or shows its video, and
+    citations are renumbered in that order, since Open WebUI numbers sources as they arrive. The model
     writes its blocks one at a time, so a block is complete once the next one starts or the response is
     complete. Text goes out as it grows; any other block waits until it is complete, since half a
-    `<details>` shows as raw tags. Each complete block has what it refers to checked, is validated,
-    then dropped or written out. A listed video that no block shows goes out at the end.
+    `<details>` shows as raw tags. Each complete block has what it refers to checked, is validated, then
+    dropped or written out. A listed video that no block shows goes out at the end.
     """
 
     def __init__(
@@ -77,7 +78,8 @@ class StreamedReply:
         self._stream_writer = stream_writer
         # The text written so far, which is also what the transcript keeps.
         self._text = ""
-        self._sources_written = False
+        # The `source_number` of each chip written so far, in the order Open WebUI numbers them.
+        self._chips = []
         # The `source_number` of each video the reply may show, and of each one a block has shown so far.
         self._videos = ()
         self._shown_videos = set()
@@ -92,7 +94,6 @@ class StreamedReply:
 
     def grow(self, partial: RawResponse) -> None:
         """Process the blocks the model is done with, and write out any new text in the one it is still writing."""
-        self._write_sources()
         self._select_videos(partial)
         blocks = partial.get("blocks") or ()
         for block in blocks[self._num_processed_blocks : -1]:
@@ -102,7 +103,6 @@ class StreamedReply:
 
     def end(self, response: RawResponse) -> None:
         """Process the blocks still left, now that the model's response is complete, then any video no block showed."""
-        self._write_sources()
         self._select_videos(response)
         for block in (response.get("blocks") or ())[self._num_processed_blocks :]:
             self._process_block(block)
@@ -123,12 +123,19 @@ class StreamedReply:
         if block.get("type") == ResponseBlockType.TEXT:
             self._write_block(content)
 
-    def _write_sources(self) -> None:
-        """Write out every source the reply may cite, unless already out."""
-        if not self._sources_written:
-            self._sources_written = True
-            for source in self._sources.events():
-                self._stream_writer(source)
+    def _cite(self, source_number: int) -> int:
+        """The citation number of source `source_number`, writing its chip the first time it is cited."""
+        if source_number not in self._chips:
+            self._write_chip(source_number)
+        return self._chips.index(source_number) + 1
+
+    def _write_chip(self, source_number: int) -> None:
+        """Write source `source_number` out as a chip under the reply."""
+        source = self._sources.source(source_number)
+        # Open WebUI tells sources apart by title, so a repeated one is numbered.
+        count = 1 + sum(self._sources.source(chip).title == source.title for chip in self._chips)
+        self._chips.append(source_number)
+        self._stream_writer(source if count == 1 else replace(source, title=f"{source.title} ({count})"))
 
     def _select_videos(self, response: RawResponse) -> None:
         """Select the videos the model listed, each once, as many as a reply shows, none replaying another."""
@@ -160,11 +167,15 @@ class StreamedReply:
             if unknown := sorted({number for number in block.source_numbers if number not in self._sources}):
                 # An invented number costs its citation, not what the block says.
                 logger.warning("A %s block cites %s, which is not a source it may cite", block.type, unknown)
-            return block.restrict_citations_to(self._sources)
+            grounded = block.restrict_citations_to(self._sources)
+            # The block renders `source_numbers` as its citations, so they become citation numbers.
+            citation_numbers = tuple(sorted(self._cite(number) for number in grounded.source_numbers))
+            return grounded.model_copy(update={"source_numbers": citation_numbers})
         if isinstance(block, VideoBlock):
             if block.video_number not in self._videos:
                 logger.warning("Dropped a video block: %s is not one of the reply's videos", block.video_number)
                 return None
+            self._cite(block.video_number)
             self._shown_videos.add(block.video_number)
             return block.model_copy(update={"video_url": self._sources.url(block.video_number)})
         return block
