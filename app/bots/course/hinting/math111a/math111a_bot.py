@@ -1,8 +1,28 @@
+import logging
+from functools import partial
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo
 
 from app.bots.course.hinting.hinting_bot import HintingCourseBot
+
+logger = logging.getLogger(__name__)
+
+
+def digits_or_none(value: object, info: ValidationInfo, length: int | None = None) -> Optional[str]:
+    """Keep `value` if it is all digits (exactly `length` of them, if given); otherwise return `None` and log it."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = str(value)
+    if isinstance(value, str) and value.isdigit() and (length is None or len(value) == length):
+        return value
+    # Dropping widens the search; rejecting would fail it, and a failed search is never retried.
+    if value is not None:
+        logger.warning("Dropped the %s %r, which the search can't use", info.field_name, value)
+    return None
+
+
+# A number the model writes into a search filter, kept only if it is all digits.
+FilterNumber = Annotated[Optional[str], BeforeValidator(digits_or_none)]
 
 
 class TheoryFilters(BaseModel):
@@ -19,34 +39,20 @@ class PracticeFilters(BaseModel):
         default=None,
         description="Optional subtype for practice content.",
     )
-    number: Optional[str] = Field(
+    number: FilterNumber = Field(
         default=None,
         description=(
             "For 'serie': 'Série 13 exo 4' → '13'. For 'exercise': 'Question ouverte 4' → '4', "
             "'Question ouverte, ex 2' → '2'."
         ),
     )
-    sub_number: Optional[str] = Field(
+    sub_number: FilterNumber = Field(
         default=None,
         description=(
             "The exercise number within the series; for 'serie' only, never for 'exercise'. "
             "'Série 2 exo 3' → number '2', sub_number '3'; 'Series 11 Exercise 1' → number '11', sub_number '1'."
         ),
     )
-
-    @field_validator("number")
-    @classmethod
-    def _validate_number(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and not v.isdigit():
-            raise ValueError("number must be digits, e.g. '5'")
-        return v
-
-    @field_validator("sub_number")
-    @classmethod
-    def _validate_sub_number(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and not v.isdigit():
-            raise ValueError("sub_number must be digits, e.g. '3'")
-        return v
 
 
 class ExamFilters(BaseModel):
@@ -55,31 +61,17 @@ class ExamFilters(BaseModel):
         default=None,
         description="Optional subtype for exam content. 'exam' = final/general exams from past years.",
     )
-    number: Optional[str] = Field(
+    number: Annotated[Optional[str], BeforeValidator(partial(digits_or_none, length=4))] = Field(
         default=None,
         description=(
             "Year of the exam, e.g. 'Exam 2022' → '2022'; for an academic year like '2022/2023' use the first year. "
             "Always digits."
         ),
     )
-    sub_number: Optional[str] = Field(
+    sub_number: FilterNumber = Field(
         default=None,
         description="Exercise number within the exam, e.g. 'Examen 2024 Question 8' → '8'. Always digits.",
     )
-
-    @field_validator("number")
-    @classmethod
-    def _validate_number(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and not (v.isdigit() and len(v) == 4):
-            raise ValueError("number must be a year, e.g. '2019'")
-        return v
-
-    @field_validator("sub_number")
-    @classmethod
-    def _validate_sub_number(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and not v.isdigit():
-            raise ValueError("sub_number must be digits, e.g. '3'")
-        return v
 
 
 class ToolInput(BaseModel):
