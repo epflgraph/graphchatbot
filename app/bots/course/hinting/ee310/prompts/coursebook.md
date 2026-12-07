@@ -170,3 +170,7 @@ Participation au cours, résolution des exercices de manière individuelle et r�
   - 9h–11h : Cours (BS260)
   - 14h–16h : Projet, labo (ELG120, MED22524)
 ```
+
+## How the course teaches graphics
+
+The course teaches three graphics modes, one lecture each: the framebuffer mode (Part 1), the extended rotoscale mode (Part 2) and the tiled mode with sprites (Part 3). The slides' mode table also lists rotoscale, which the course does not teach, so leave it out when explaining the modes.
