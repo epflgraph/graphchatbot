@@ -9,8 +9,10 @@ from app.bots.course.hinting.hinting_bot import HintingCourseBot
 logger = logging.getLogger(__name__)
 
 
-def keep_digits(value: object, info: ValidationInfo, length: int | None = None) -> Optional[str]:
+def digits_or_none(value: object, info: ValidationInfo, length: int | None = None) -> Optional[str]:
     """Keep `value` if it is all digits (exactly `length` of them, if given); otherwise return `None` and log it."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = str(value)
     if isinstance(value, str) and value.isdigit() and (length is None or len(value) == length):
         return value
     # Dropping widens the search; rejecting would fail it, and a failed search is never retried.
@@ -20,7 +22,7 @@ def keep_digits(value: object, info: ValidationInfo, length: int | None = None) 
 
 
 # A number the model writes into a search filter, kept only if it is all digits.
-FilterNumber = Annotated[Optional[str], BeforeValidator(keep_digits)]
+FilterNumber = Annotated[Optional[str], BeforeValidator(digits_or_none)]
 
 
 class TheoryFilters(BaseModel):
@@ -59,7 +61,7 @@ class ExamFilters(BaseModel):
         default=None,
         description="Optional subtype for exam content. 'exam' = final/general exams from past years.",
     )
-    number: Annotated[Optional[str], BeforeValidator(partial(keep_digits, length=4))] = Field(
+    number: Annotated[Optional[str], BeforeValidator(partial(digits_or_none, length=4))] = Field(
         default=None,
         description=(
             "Year of the exam, e.g. 'Exam 2022' → '2022'; for an academic year like '2022/2023' use the first year. "
