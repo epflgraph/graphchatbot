@@ -110,7 +110,7 @@ class StreamedReply:
             if source not in self._shown_videos:
                 self._process_block({"type": ResponseBlockType.VIDEO, "video_number": source})
         if not self._text:
-            logger.warning("The model's response left no block to show")
+            logger.error("The model's response left no block to show")
 
     async def write_paragraph(self, text: str) -> None:
         """Write `text` after the reply, as a paragraph of its own."""
