@@ -24,7 +24,7 @@ def setup_logging():
 
 
 def strip_event_values(event: dict, hint: dict) -> dict:
-    """Send Sentry an error's shape — log template, exception types, stack — but none of its values."""
+    """Send Sentry an error's shape — our own loggers' templates, exception types, stack — but none of its values."""
     if (logentry := event.get("logentry")) is not None:
         logger_name = event.get("logger", "")
         event["logentry"] = {"message": logentry["message"] if logger_name.startswith("app.") else logger_name}
