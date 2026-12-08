@@ -3,6 +3,7 @@ import math
 import operator
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial, reduce
 from typing import Annotated, Self
 
 from pydantic import PlainSerializer, PlainValidator
@@ -11,7 +12,17 @@ from pydantic import PlainSerializer, PlainValidator
 Values = Mapping[str, float]
 
 # A formula's tree as JSON: a number, a variable's name, or an operation's name followed by its operands.
+# A sum is the one exception: ["sum", index name, start, stop, term].
 type Tree = float | str | list[Tree]
+
+
+def _factorial(num: float, max: int) -> float:
+    """The factorial of a whole `num` from 0 to `max`, multiplied up as `scripts/expression.js` does."""
+    if num < 0 or num != math.floor(num):
+        raise ValueError(f"{num}! is not defined")
+    if num > max:
+        raise OverflowError(f"{num}! is past what a float holds")
+    return math.prod(range(2, int(num) + 1), start=1.0)
 
 
 @dataclass(frozen=True)
@@ -66,7 +77,38 @@ class Operation:
         return [self.name, *(operand.tree() for operand in self.operands)]
 
 
-Node = Number | Variable | Operation
+@dataclass(frozen=True)
+class Sum:
+    """`term` added up for each whole `index` from `start` up to, not including, `stop`."""
+
+    # Most terms one sum adds; past it the sum has no value, so no slider can stall the page.
+    # SHORTCUT: a heavy term still makes each redraw slow; upgrade: cap the term's node count too.
+    MAX_TERMS = 60
+    # The largest whole number JS counts exactly, `Number.MAX_SAFE_INTEGER`; past it the page's loop never ends.
+    MAX_BOUND = 2**53 - 1
+
+    index: str
+    start: "Node"
+    stop: "Node"
+    term: "Node"
+
+    def at(self, values: Values) -> float:
+        # Rounded half up, as `scripts/expression.js` rounds them.
+        start, stop = (math.floor(bound.at(values) + 0.5) for bound in (self.start, self.stop))
+        if max(abs(start), abs(stop)) > self.MAX_BOUND or stop - start > self.MAX_TERMS:
+            raise ValueError(f"A sum from {start} to {stop} is past what the page can add up")
+        # Added up left to right, as `scripts/expression.js` adds them; `sum()` would compensate for rounding.
+        return reduce(operator.add, (self.term.at({**values, self.index: k}) for k in range(start, stop)), 0.0)
+
+    @property
+    def variables(self) -> frozenset[str]:
+        return (self.term.variables - {self.index}) | self.start.variables | self.stop.variables
+
+    def tree(self) -> Tree:
+        return ["sum", self.index, self.start.tree(), self.stop.tree(), self.term.tree()]
+
+
+Node = Number | Variable | Operation | Sum
 
 
 @dataclass(frozen=True)
@@ -79,6 +121,8 @@ class Expression:
     PATTERN = r"^[a-z0-9_ +\-*/().,]+$"
     # Constants a formula may name.
     CONSTANTS = {"pi": math.pi, "e": math.e}
+    # The largest n whose n! a float holds.
+    MAX_FACTORIAL = 170
     # Functions a formula may call, each with its one argument.
     FUNCTIONS = {
         "sin": math.sin,
@@ -94,9 +138,12 @@ class Expression:
         "log": math.log,
         "sqrt": math.sqrt,
         "abs": abs,
+        "factorial": partial(_factorial, max=MAX_FACTORIAL),
     }
+    # The names a partial sum is written with.
+    SUM_NAMES = frozenset({"sum", "range"})
     # Names a formula already gives a meaning to.
-    RESERVED_NAMES = frozenset(CONSTANTS) | frozenset(FUNCTIONS)
+    RESERVED_NAMES = frozenset(CONSTANTS) | frozenset(FUNCTIONS) | SUM_NAMES
     # The operation each arithmetic operator stands for.
     BINARY_OPERATIONS = {
         ast.Add: "add",
@@ -117,6 +164,8 @@ class Expression:
             body = ast.parse(source, mode="eval").body
         except (SyntaxError, RecursionError, MemoryError) as error:
             raise ValueError(f"{source!r} is not a valid formula") from error
+        if sum(isinstance(node, ast.GeneratorExp) for node in ast.walk(body)) > 1:
+            raise ValueError(f"{source!r} holds more than one generator expression")
         return cls(cls._read(body))
 
     @classmethod
@@ -139,6 +188,25 @@ class Expression:
                 return Operation(cls.BINARY_OPERATIONS[type(op)], (cls._read(left), cls._read(right)))
             case ast.Call(func=ast.Name(id=name), args=[argument], keywords=[]) if name in cls.FUNCTIONS:
                 return Operation(name, (cls._read(argument),))
+            case ast.Call(
+                func=ast.Name(id="sum"),
+                args=[
+                    ast.GeneratorExp(
+                        elt=term,
+                        generators=[
+                            ast.comprehension(
+                                target=ast.Name(id=index),
+                                iter=ast.Call(func=ast.Name(id="range"), args=bounds, keywords=[]),
+                                ifs=[],
+                                is_async=0,
+                            )
+                        ],
+                    )
+                ],
+                keywords=[],
+            ) if 1 <= len(bounds) <= 2 and index not in cls.RESERVED_NAMES:
+                start = cls._read(bounds[0]) if len(bounds) == 2 else Number(0.0)
+                return Sum(index, start, cls._read(bounds[-1]), cls._read(term))
             case _:
                 raise ValueError(f"{ast.unparse(node)!r} is not valid arithmetic a plot can draw")
 

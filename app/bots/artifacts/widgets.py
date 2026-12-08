@@ -131,7 +131,9 @@ class FunctionPlotBlock(WidgetBlock):
         description=(
             f"Up to {MAX_CURVES} functions of x, each with a `label` that names it in plain text and an `expression` "
             "in Python arithmetic over x and the slider names: + - * /, ** for powers, the numbers pi and e, "
-            f"and the functions {', '.join(Expression.FUNCTIONS)}; for example `a * sin(b * x)` or `x - x**3 / 6`."
+            f"the functions {', '.join(Expression.FUNCTIONS)}, and one partial sum as "
+            "`sum(<term> for k in range(<start>, <stop>))`; for example `a * sin(b * x)` or "
+            "`sum(x**k / factorial(k) for k in range(n + 1))`."
         ),
     )
 
