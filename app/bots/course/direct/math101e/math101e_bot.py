@@ -2,7 +2,9 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from app.bots.course.direct.direct_bot import DirectCourseBot
+from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
+from app.bots.artifacts.widgets import FunctionPlotBlock
+from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 
 
 class TheoryFilters(BaseModel):
@@ -65,8 +67,15 @@ class ToolInput(BaseModel):
     )
 
 
+class MATH101eResponse(DirectResponse):
+    """A direct reply that can also plot functions."""
+
+    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | FunctionPlotBlock, ...]
+
+
 class MATH101eBot(DirectCourseBot):
     name = "MATH-101e"
     index = "course_math101e"
     groups = []
     tool_input_schema = ToolInput
+    response_schema = MATH101eResponse
