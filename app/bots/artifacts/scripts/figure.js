@@ -32,6 +32,8 @@ class Figure {
   // The colour of each line drawn, in order, as a CSS variable of the page.
   static PALETTE = ["--curve-1", "--curve-2", "--curve-3"];
   static NUMBER = new Intl.NumberFormat("en", { maximumSignificantDigits: 3, useGrouping: false });
+  // The height of a tick label, in pixels.
+  static LABEL_SIZE = 12;
 
   constructor(viewport, label) {
     this.viewport = viewport;
@@ -87,17 +89,22 @@ class Figure {
 
   drawGrid() {
     const { pen, viewport, width, height } = this;
-    pen.font = "12px system-ui, sans-serif";
+    const size = Figure.LABEL_SIZE;
+    // The x labels sit along the bottom edge; each y label sits above its line.
+    const xBaseline = height - 4;
+    pen.font = `${size}px system-ui, sans-serif`;
     pen.fillStyle = this.colour("--muted");
     for (const x of Viewport.ticks(viewport.xMin, viewport.xMax)) {
       const [px] = viewport.toPixel([x, 0], width, height);
       this.rule(px, 0, px, height, x === 0 ? "--muted" : "--grid");
-      pen.fillText(Figure.NUMBER.format(x), px + 3, height - 4);
+      pen.fillText(Figure.NUMBER.format(x), px + 3, xBaseline);
     }
     for (const y of Viewport.ticks(viewport.yMin, viewport.yMax)) {
       const [, py] = viewport.toPixel([0, y], width, height);
       this.rule(0, py, width, py, y === 0 ? "--muted" : "--grid");
-      pen.fillText(Figure.NUMBER.format(y), 3, py - 3);
+      // Not where it would be cut off at the top or overlap the x labels at the bottom.
+      const yBaseline = py - 3;
+      if (size <= yBaseline && yBaseline <= xBaseline - size) pen.fillText(Figure.NUMBER.format(y), 3, yBaseline);
     }
   }
 
