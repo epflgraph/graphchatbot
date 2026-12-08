@@ -6,12 +6,15 @@ from langchain_openai import ChatOpenAI
 from app.bots.base import Bot
 from app.bots.explique.models import MessageEvent, StudentIntent
 from app.bots.explique.node_names import Node
+from app.bots.explique.quiz_page import summarize_quiz
 from app.bots.explique.retrieval import ToolInput, make_search_tool
 from app.bots.explique.state import ExpliqueBotState
 from app.bots.languages import LANGUAGES
+from app.bots.transcript import keep_dialog_roles
 from app.compilation.templates import render_prompt
 from app.config import config
 from app.interfaces.rcp import rcp_http_client
+from app.llms.utils import flatten_message
 
 
 class ExpliqueBot(Bot):
@@ -27,6 +30,8 @@ class ExpliqueBot(Bot):
 
     # The search tool's argument schema; override to narrow or extend `ToolInput`'s filters.
     tool_input_schema = ToolInput
+
+    message_callbacks = (keep_dialog_roles, summarize_quiz, flatten_message)
 
     # A ceiling, not a quota: one round may do several searches, and a turn
     # needing no course material searches none.

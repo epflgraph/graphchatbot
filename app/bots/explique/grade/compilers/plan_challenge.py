@@ -1,7 +1,8 @@
 from typing import Any, Mapping
 
 from app.bots.base import Bot
-from app.bots.explique.compilers.base import ExpliqueGroundedCompiler, ExpliqueTask
+from app.bots.compilers.grounded import GroundedDialogCompiler
+from app.bots.explique.compilers.base import ExpliqueTask
 from app.bots.explique.grade.compilers.base import GradedTurnsCompiler, GradeGroundedDialogContext
 from app.bots.explique.grade.models import PointsProgress
 from app.bots.explique.models import StudentIntent
@@ -16,7 +17,7 @@ class GradePlanChallengeContext(GradeGroundedDialogContext):
     asked_to_move_on: bool = False
 
 
-class GradePlanChallengeCompiler(GradedTurnsCompiler, ExpliqueGroundedCompiler):
+class GradePlanChallengeCompiler(GradedTurnsCompiler, GroundedDialogCompiler):
     config = MessageCompilerConfig(
         task=ExpliqueTask.PLAN_CHALLENGE,
         system_template="plan-challenge-sys.md",

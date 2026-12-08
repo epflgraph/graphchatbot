@@ -7,10 +7,10 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel, ConfigDict
 
 from app.bots.base import Bot
-from app.bots.explique.compilers.base import ExpliqueTask, ExpliqueTurnsCompiler
+from app.bots.explique.compilers.base import ExpliqueTask
 from app.bots.explique.models import MessageEvent, Persistence, RejectedResponse, StudentState, TutorAction
 from app.compilation.base import MessageCompilerConfig, ModelChoice
-from app.compilation.dialog import DialogTurnsContext
+from app.compilation.dialog import DialogTurnsCompiler, DialogTurnsContext
 
 # Actions/persistence levels that get a representation switch instead of another reworded question.
 _SWITCH_ACTIONS = (TutorAction.PROBE, TutorAction.HINT, TutorAction.CHALLENGE_MISCONCEPTION)
@@ -42,7 +42,7 @@ def response_config(model_choice: ModelChoice = ModelChoice.REPLY, **declared) -
     return MessageCompilerConfig(task=ExpliqueTask.RESPOND, model_choice=model_choice, **declared)
 
 
-class ResponseCompiler(ExpliqueTurnsCompiler):
+class ResponseCompiler(DialogTurnsCompiler):
     """Base for the responders: a system prompt, then the conversation, then
     whatever applies only to this turn."""
 

@@ -1,8 +1,7 @@
 from typing import Any, Mapping
 
 from app.bots.base import Bot
-from app.bots.compilers.grounded import GroundedDialogContext
-from app.bots.explique.compilers.base import ExpliqueGroundedCompiler
+from app.bots.compilers.grounded import GroundedDialogCompiler, GroundedDialogContext
 from app.bots.explique.train.models import PracticeMaterial
 from app.compilation.base import MessageCompilerConfig, ModelChoice, Task
 
@@ -19,7 +18,7 @@ class PracticeContext(GroundedDialogContext):
     lang_code: str | None
 
 
-class PracticeCompiler(ExpliqueGroundedCompiler):
+class PracticeCompiler(GroundedDialogCompiler):
     context_class = PracticeContext
 
     config = MessageCompilerConfig(

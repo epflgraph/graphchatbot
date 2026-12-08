@@ -3,9 +3,9 @@ from typing import Any, Mapping
 from langchain_core.messages import BaseMessage, HumanMessage
 
 from app.bots.base import Bot
-from app.bots.explique.compilers.base import ExpliqueCompiler, ExpliqueTask
+from app.bots.explique.compilers.base import ExpliqueTask
 from app.bots.nodes.transcribe_image import ImageTranscription
-from app.compilation.base import MessageCompilerConfig, ModelChoice, PromptContext
+from app.compilation.base import MessageCompiler, MessageCompilerConfig, ModelChoice, PromptContext
 from app.llms.utils import wrap_content
 
 
@@ -15,7 +15,7 @@ class ImageTranscriptionContext(PromptContext):
     image_parts: tuple[dict, ...]
 
 
-class ImageTranscriptionCompiler(ExpliqueCompiler):
+class ImageTranscriptionCompiler(MessageCompiler):
     """Transcribes the image in the latest turn to text."""
 
     context_class = ImageTranscriptionContext

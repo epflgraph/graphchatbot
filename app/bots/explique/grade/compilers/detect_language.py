@@ -1,7 +1,7 @@
 from typing import Any, Mapping
 
 from app.bots.base import Bot
-from app.bots.explique.compilers.detect_language import LanguageDetectorCompiler
+from app.bots.compilers.detect_language import LanguageDetectorCompiler
 from app.bots.explique.grade.transcript import without_attachments
 
 

@@ -2,7 +2,6 @@ from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from app.bots.base import Bot
-from app.bots.explique.compilers.respond import ResponseCompiler
 from app.bots.explique.compilers.transcribe_image import ImageTranscriptionCompiler
 from app.bots.explique.explique_bot import ExpliqueBot
 from app.bots.explique.grade.compilers.classify import GradeClassifyCompiler
@@ -248,9 +247,7 @@ class ExpliqueGradeBot(ExpliqueBot):
         workflow.add_node(Node.PLAN_CHALLENGE, plan_challenge_node)
         workflow.add_node(Node.SELECT_ACTION, make_select_action_node(select_tutor_action))
         workflow.add_node(Node.RESPOND, make_respond_node(on_candidate_response=Node.EVALUATE_RESPONSE))
-        workflow.add_node(
-            Node.EVALUATE_RESPONSE, make_evaluate_response_node(on_retry=Node.RESPOND, compiler=ResponseCompiler)
-        )
+        workflow.add_node(Node.EVALUATE_RESPONSE, make_evaluate_response_node(on_retry=Node.RESPOND))
 
         workflow.set_entry_point(GradeNode.LOCK_TOPIC)
         workflow.add_edge(GradeNode.LOCK_TOPIC, GradeNode.DERIVE_TOPIC_POINTS)

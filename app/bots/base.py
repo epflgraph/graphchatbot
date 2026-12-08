@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from functools import cached_property
 from pathlib import Path
+from typing import Any, Mapping
 
 from langchain_openai import ChatOpenAI
 from langgraph.graph import MessagesState
@@ -12,6 +13,7 @@ from app.compilation.base import ModelChoice
 from app.config import config
 from app.identity import Requester
 from app.interfaces.rcp import rcp_http_client
+from app.llms.utils import MessageCallback, apply_callbacks
 
 BOTS_ROOT = Path(__file__).parent
 
@@ -57,6 +59,8 @@ class Bot(ABC):
         model_nodes         — which nodes' tokens are streamed to the user (a node can
                               also stream text itself, through `runtime.stream_writer`)
         prompt_context()    — values every one of its prompts can use
+        message_callbacks   — how every call it makes transforms the conversation before
+                              reading it
 
     Intermediate classes that exist to share behaviour rather than to be served
     define no `name`, which is how `registry.init_bots` tells them apart from a
@@ -91,6 +95,8 @@ class Bot(ABC):
     vision_model: ChatOpenAI | None = None
 
     model_nodes: tuple[str, ...] = ("model",)
+
+    message_callbacks: tuple[MessageCallback, ...] = ()
 
     @cached_property
     def directory(self) -> Path:
@@ -142,6 +148,12 @@ class Bot(ABC):
 
     def prompt_context(self) -> dict:
         return {"today": datetime.now().strftime("%Y-%m-%d")}
+
+    def apply_callbacks(self, state: Mapping[str, Any]) -> Mapping[str, Any]:
+        """A copy of graph state with `messages` run through `message_callbacks`, and the untransformed
+        conversation kept as `original_messages`."""
+        messages = state["messages"]
+        return {**state, "messages": apply_callbacks(messages, self.message_callbacks), "original_messages": messages}
 
     @abstractmethod
     def build_graph(self) -> CompiledStateGraph: ...

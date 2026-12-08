@@ -1,9 +1,10 @@
-from app.bots.explique.compilers.base import ExpliqueGroundedCompiler, ExpliqueTask
+from app.bots.compilers.grounded import GroundedDialogCompiler
+from app.bots.explique.compilers.base import ExpliqueTask
 from app.bots.explique.train.models import ChallengePlan
 from app.compilation.base import MessageCompilerConfig, ModelChoice
 
 
-class PlanChallengeCompiler(ExpliqueGroundedCompiler):
+class PlanChallengeCompiler(GroundedDialogCompiler):
     config = MessageCompilerConfig(
         task=ExpliqueTask.PLAN_CHALLENGE,
         model_choice=ModelChoice.FAST,

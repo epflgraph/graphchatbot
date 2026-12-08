@@ -2,9 +2,8 @@ from langgraph.graph import StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from app.bots.base import Bot
+from app.bots.compilers.detect_language import LanguageDetectorCompiler
 from app.bots.explique.compilers.classify import ClassifyCompiler
-from app.bots.explique.compilers.detect_language import LanguageDetectorCompiler
-from app.bots.explique.compilers.respond import ResponseCompiler
 from app.bots.explique.compilers.retrieve import RetrieveCompiler
 from app.bots.explique.compilers.transcribe_image import ImageTranscriptionCompiler
 from app.bots.explique.explique_bot import ExpliqueBot
@@ -149,9 +148,7 @@ class ExpliqueTrainBot(ExpliqueBot):
         workflow.add_node(Node.SELECT_ACTION, make_select_action_node(select_tutor_action))
         workflow.add_node(TrainNode.SUMMARIZE, summarize_node)
         workflow.add_node(Node.RESPOND, make_respond_node(on_candidate_response=Node.EVALUATE_RESPONSE))
-        workflow.add_node(
-            Node.EVALUATE_RESPONSE, make_evaluate_response_node(on_retry=Node.RESPOND, compiler=ResponseCompiler)
-        )
+        workflow.add_node(Node.EVALUATE_RESPONSE, make_evaluate_response_node(on_retry=Node.RESPOND))
 
         workflow.set_entry_point(Node.TRANSCRIBE_IMAGE)
         workflow.add_conditional_edges(Node.TRANSCRIBE_IMAGE, self._route_after_transcribe_image)
