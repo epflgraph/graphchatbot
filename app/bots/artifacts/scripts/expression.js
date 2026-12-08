@@ -6,12 +6,12 @@ class Expression {
 
   // Twin of `OPERATIONS` in `expression.py`, which validates the block before it is sent: change both together.
   static OPERATIONS = {
-    add: (a, b) => a + b,
-    sub: (a, b) => a - b,
-    mul: (a, b) => a * b,
-    div: (a, b) => a / b,
+    add: (left, right) => left + right,
+    sub: (left, right) => left - right,
+    mul: (left, right) => left * right,
+    div: (left, right) => left / right,
     pow: Math.pow,
-    neg: (a) => -a,
+    neg: (value) => -value,
     sin: Math.sin,
     cos: Math.cos,
     tan: Math.tan,
@@ -49,10 +49,12 @@ class Expression {
   static sum([index, start, stop, term], values) {
     // Rounded half up, as `expression.py` rounds them.
     const [first, end] = [start, stop].map((bound) => Math.floor(Expression.evaluate(bound, values) + 0.5));
-    // Past the safe integers `k += 1` no longer moves `k`, so the loop would never end.
+    // Past the safe integers `current += 1` no longer moves `current`, so the loop would never end.
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(end) || end - first > Expression.MAX_TERMS) return NaN;
     let total = 0;
-    for (let k = first; k < end; k += 1) total += Expression.evaluate(term, { ...values, [index]: k });
+    for (let current = first; current < end; current += 1) {
+      total += Expression.evaluate(term, { ...values, [index]: current });
+    }
     return total;
   }
 

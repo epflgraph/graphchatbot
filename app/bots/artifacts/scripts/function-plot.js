@@ -26,7 +26,7 @@ class FunctionPlot extends Widget {
     this.figure.clear();
     this.curves.forEach(({ expression }, index) => {
       this.figure.line(
-        xs.map((x) => [x, expression.at({ ...parameters, x })]),
+        xs.map((across) => [across, expression.at({ ...parameters, x: across })]),
         index,
       );
     });

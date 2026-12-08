@@ -115,7 +115,9 @@ class Curve(BaseModel):
 
 
 class FunctionPlotBlock(WidgetBlock):
-    """A plot of functions of x that the student reshapes with sliders, for an idea from the retrieved material that is easier to see than to read; at most one per reply."""
+    """A plot of functions of x that the student reshapes with sliders, for an idea from the retrieved material that
+    is easier to see than to read; at most one per reply.
+    """
 
     SCRIPTS = ("figure.js", "expression.js", "function-plot.js")
     # The variable every curve is a function of.
@@ -192,7 +194,7 @@ class FunctionPlotBlock(WidgetBlock):
         """Where the curves are checked: across the x-axis, with every slider where it starts."""
         start = {slider.name: slider.default for slider in self.sliders}
         step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
-        return tuple(start | {self.VARIABLE: self.x_min + i * step} for i in range(self.SAMPLES))
+        return tuple(start | {self.VARIABLE: self.x_min + sample * step} for sample in range(self.SAMPLES))
 
 
 class LinearMapBlock(WidgetBlock):

@@ -98,7 +98,8 @@ class Sum:
         if max(abs(start), abs(stop)) > self.MAX_BOUND or stop - start > self.MAX_TERMS:
             raise ValueError(f"A sum from {start} to {stop} is past what the page can add up")
         # Added up left to right, as `scripts/expression.js` adds them; `sum()` would compensate for rounding.
-        return reduce(operator.add, (self.term.at({**values, self.index: k}) for k in range(start, stop)), 0.0)
+        terms = (self.term.at({**values, self.index: current}) for current in range(start, stop))
+        return reduce(operator.add, terms, 0.0)
 
     @property
     def variables(self) -> frozenset[str]:

@@ -6,14 +6,14 @@ class Viewport {
 
   /** `count` + 1 evenly spaced values of x, from one edge of the window to the other. */
   xs(count) {
-    return Array.from({ length: count + 1 }, (_, i) => this.xMin + (i * (this.xMax - this.xMin)) / count);
+    return Array.from({ length: count + 1 }, (_, position) => this.xMin + (position * (this.xMax - this.xMin)) / count);
   }
 
-  /** Where the point (`x`, `y`) lands on a canvas `width` × `height` pixels. */
-  toPixel([x, y], width, height) {
+  /** Where the point (`across`, `up`) lands on a canvas `width` × `height` pixels. */
+  toPixel([across, up], width, height) {
     return [
-      ((x - this.xMin) / (this.xMax - this.xMin)) * width,
-      height - ((y - this.yMin) / (this.yMax - this.yMin)) * height,
+      ((across - this.xMin) / (this.xMax - this.xMin)) * width,
+      height - ((up - this.yMin) / (this.yMax - this.yMin)) * height,
     ];
   }
 
@@ -28,7 +28,7 @@ class Viewport {
     const power = 10 ** Math.floor(Math.log10(rough));
     const step = [1, 2, 5, 10].map((multiple) => multiple * power).find((candidate) => candidate >= rough);
     const first = Math.ceil(min / step);
-    return Array.from({ length: Math.floor(max / step) - first + 1 }, (_, i) => (first + i) * step);
+    return Array.from({ length: Math.floor(max / step) - first + 1 }, (_, offset) => (first + offset) * step);
   }
 }
 
@@ -123,17 +123,17 @@ class Figure {
     const xBaseline = height - 4;
     pen.font = `${size}px system-ui, sans-serif`;
     pen.fillStyle = this.colour("--muted");
-    for (const x of Viewport.ticks(viewport.xMin, viewport.xMax)) {
-      const [px] = viewport.toPixel([x, 0], width, height);
-      this.rule(px, 0, px, height, x === 0 ? "--muted" : "--grid");
-      pen.fillText(Figure.NUMBER.format(x), px + 3, xBaseline);
+    for (const tick of Viewport.ticks(viewport.xMin, viewport.xMax)) {
+      const [px] = viewport.toPixel([tick, 0], width, height);
+      this.rule(px, 0, px, height, tick === 0 ? "--muted" : "--grid");
+      pen.fillText(Figure.NUMBER.format(tick), px + 3, xBaseline);
     }
-    for (const y of Viewport.ticks(viewport.yMin, viewport.yMax)) {
-      const [, py] = viewport.toPixel([0, y], width, height);
-      this.rule(0, py, width, py, y === 0 ? "--muted" : "--grid");
+    for (const tick of Viewport.ticks(viewport.yMin, viewport.yMax)) {
+      const [, py] = viewport.toPixel([0, tick], width, height);
+      this.rule(0, py, width, py, tick === 0 ? "--muted" : "--grid");
       // Not where it would be cut off at the top or overlap the x labels at the bottom.
       const yBaseline = py - 3;
-      if (size <= yBaseline && yBaseline <= xBaseline - size) pen.fillText(Figure.NUMBER.format(y), 3, yBaseline);
+      if (size <= yBaseline && yBaseline <= xBaseline - size) pen.fillText(Figure.NUMBER.format(tick), 3, yBaseline);
     }
   }
 
