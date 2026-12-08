@@ -6,4 +6,10 @@ class Frame {
     const tellHeight = () => parent.postMessage({ type: "iframe:height", height: page.offsetHeight }, "*");
     new ResizeObserver(tellHeight).observe(page);
   }
+
+  /** Puts `text` in the chat's message box, for the student to finish and send. */
+  // SHORTCUT: an Open WebUI that ignores `input:prompt` leaves the button doing nothing; upgrade: show the text to copy.
+  ask(text) {
+    parent.postMessage({ type: "input:prompt", text }, "*");
+  }
 }

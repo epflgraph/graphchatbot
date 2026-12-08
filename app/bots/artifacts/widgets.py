@@ -4,11 +4,11 @@ import math
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.bots.artifacts.base import Artifact
 from app.bots.artifacts.expression import Expression, Formula, Values
-from app.bots.artifacts.rich_response import COLLAPSIBLE_TITLE_PATTERN, ResponseBlock, ResponseBlockType
+from app.bots.artifacts.rich_response import COLLAPSIBLE_TITLE_PATTERN, BlockText, ResponseBlock, ResponseBlockType
 
 # A number a figure can draw.
 Finite = Annotated[float, Field(allow_inf_nan=False)]
@@ -25,6 +25,19 @@ WidgetTitle = Annotated[
     ),
 ]
 
+# A question to answer before the controls unlock; written above the widget, so the chat renders its LaTeX.
+# Stripped, so a blank question counts as none.
+Prediction = Annotated[
+    BlockText,
+    AfterValidator(str.strip),
+    Field(
+        description=(
+            "A question the student answers before the controls unlock, about what moving them will show, "
+            "in Markdown and LaTeX, never HTML tags; empty for none, and when there are no sliders."
+        ),
+    ),
+]
+
 
 class WidgetPage(Artifact):
     """The page a widget runs in: its block as data, and the vetted scripts that draw it."""
@@ -35,7 +48,7 @@ class WidgetPage(Artifact):
     TEMPLATE_NAME = "widget-page.html"
     SCRIPT_DIR: ClassVar[Path] = Path(__file__).parent / "scripts"
     # The scripts every widget runs on, before its own.
-    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "slider.js", "widget.js")
+    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "slider.js", "prediction-gate.js", "widget.js")
 
     spec: dict[str, Any]
     scripts: tuple[str, ...]
@@ -49,7 +62,7 @@ class WidgetPage(Artifact):
 
 
 class WidgetBlock(ResponseBlock):
-    """An interactive figure in the reply; each subclass declares `title` right after its `type`."""
+    """An interactive figure in the reply; each subclass declares `title` right after its `type`, and `prediction` last."""
 
     TEMPLATE_NAME = "widget.md"
     # Max widgets shown in a single reply.
@@ -59,7 +72,11 @@ class WidgetBlock(ResponseBlock):
 
     def _context(self) -> dict[str, Any]:
         page = WidgetPage(spec=self.model_dump(mode="json"), scripts=self.SCRIPTS)
-        return {"title": html.escape(self.title), "embeds": html.escape(json.dumps([page.render()]))}
+        return {
+            "prediction": self.prediction,
+            "title": html.escape(self.title),
+            "embeds": html.escape(json.dumps([page.render()])),
+        }
 
 
 class Slider(BaseModel):
@@ -136,6 +153,7 @@ class FunctionPlotBlock(WidgetBlock):
             "`sum(x**k / factorial(k) for k in range(n + 1))`."
         ),
     )
+    prediction: Prediction
 
     @model_validator(mode="after")
     def _window_is_ordered(self) -> Self:

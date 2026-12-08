@@ -18,9 +18,20 @@ class Widget {
     const controls = Object.assign(document.createElement("fieldset"), { className: "controls" });
     controls.append(...this.sliders.map((slider) => slider.element));
     for (const slider of this.sliders) slider.onChange(() => this.draw());
-    root.append(title, this.stage(), controls);
+    const ask = Object.assign(document.createElement("button"), { type: "button", className: "ask", textContent: "Ask about this" });
+    ask.addEventListener("click", () => this.frame.ask(this.question()));
+    root.append(title, this.stage());
+    // With no slider there is nothing to unlock, so no gate.
+    if (this.spec.prediction && this.sliders.length) root.append(new PredictionGate(controls).element);
+    root.append(controls, ask);
     this.draw();
     this.frame.followHeight();
+  }
+
+  /** What the ask button puts in the chat box: the title, then where each slider stands. */
+  question() {
+    const state = this.sliders.map((slider) => `${slider.name} = ${Slider.NUMBER.format(slider.value)}`).join(", ");
+    return state ? `${this.spec.title} (${state}): ` : `${this.spec.title}: `;
   }
 
   /** What the widget draws on. */
