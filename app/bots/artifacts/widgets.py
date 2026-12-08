@@ -1,0 +1,175 @@
+import html
+import json
+import math
+from pathlib import Path
+from typing import Annotated, Any, ClassVar, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.bots.artifacts.base import Artifact
+from app.bots.artifacts.expression import Expression, Formula, Values
+from app.bots.artifacts.rich_response import COLLAPSIBLE_TITLE_PATTERN, ResponseBlock, ResponseBlockType
+
+# A number a figure can draw.
+Finite = Annotated[float, Field(allow_inf_nan=False)]
+
+# What a widget shows, above it and in the transcript; a pattern, since any line break would break its tag.
+WidgetTitle = Annotated[
+    str,
+    Field(
+        pattern=r"^[^$\\`*\r\n]+$",
+        description=(
+            "Names what the figure shows: plain text in the language of the reply, "
+            "a symbol as a plain character such as ε, never Markdown or HTML tags."
+        ),
+    ),
+]
+
+
+class WidgetPage(Artifact):
+    """The page a widget runs in: its block as data, and the vetted scripts that draw it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    TEMPLATE_DIR = ResponseBlock.TEMPLATE_DIR
+    TEMPLATE_NAME = "widget-page.html"
+    SCRIPT_DIR: ClassVar[Path] = Path(__file__).parent / "scripts"
+    # The scripts every widget runs on, before its own.
+    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "slider.js", "widget.js")
+
+    spec: dict[str, Any]
+    scripts: tuple[str, ...]
+
+    def _context(self) -> dict[str, Any]:
+        all_scripts = self.CORE_SCRIPTS + self.scripts
+        return {
+            "spec": self.spec,
+            "scripts": [(self.SCRIPT_DIR / script_name).read_text(encoding="utf-8") for script_name in all_scripts],
+        }
+
+
+class WidgetBlock(ResponseBlock):
+    """An interactive figure in the reply; each subclass declares `title` right after its `type`."""
+
+    TEMPLATE_NAME = "widget.md"
+    # Max widgets shown in a single reply.
+    MAX_PER_REPLY: ClassVar[int] = 1
+    # The scripts that draw this widget, after the page's core ones.
+    SCRIPTS: ClassVar[tuple[str, ...]]
+
+    def _context(self) -> dict[str, Any]:
+        page = WidgetPage(spec=self.model_dump(mode="json"), scripts=self.SCRIPTS)
+        return {"title": html.escape(self.title), "embeds": html.escape(json.dumps([page.render()]))}
+
+
+class Slider(BaseModel):
+    """A parameter the student moves."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str = Field(..., pattern=r"^[a-z][a-z0-9_]*$")
+    min: Finite
+    max: Finite
+    step: Finite
+    default: Finite
+
+    @model_validator(mode="after")
+    def _track_is_ordered(self) -> Self:
+        if not (self.min <= self.default <= self.max and 0 < self.step <= self.max - self.min):
+            raise ValueError(f"Slider {self.name!r} needs min <= default <= max, and a positive step that fits between")
+        return self
+
+    @model_validator(mode="after")
+    def _track_reaches_the_default(self) -> Self:
+        # A range input stops only at `min` plus whole steps, so the page opens where validation looked only on one.
+        steps = (self.default - self.min) / self.step
+        if not math.isclose(steps, round(steps)):
+            raise ValueError(f"Slider {self.name!r} needs its default a whole number of steps from its min")
+        return self
+
+
+class Curve(BaseModel):
+    """One plotted function of x."""
+
+    model_config = ConfigDict(frozen=True)
+
+    label: str = Field(..., json_schema_extra={"pattern": COLLAPSIBLE_TITLE_PATTERN})
+    expression: Formula = Field(..., json_schema_extra={"pattern": Expression.PATTERN})
+
+
+class FunctionPlotBlock(WidgetBlock):
+    """A plot of functions of x that the student reshapes with sliders, for an idea from the retrieved material that is easier to see than to read; at most one per reply."""
+
+    SCRIPTS = ("figure.js", "expression.js", "function-plot.js")
+    # The variable every curve is a function of.
+    VARIABLE: ClassVar[str] = "x"
+    MAX_SLIDERS: ClassVar[int] = 3
+    MAX_CURVES: ClassVar[int] = 3
+    # Points each curve is checked at, across the x-axis with every slider where it starts.
+    SAMPLES: ClassVar[int] = 32
+    # Fewest of those points a curve must show inside the window to be worth drawing.
+    MIN_VISIBLE_SAMPLES: ClassVar[int] = SAMPLES // 8
+
+    type: Literal[ResponseBlockType.FUNCTION_PLOT]
+    title: WidgetTitle
+    x_min: Finite = Field(..., description="The left edge of the window the plot shows.")
+    x_max: Finite = Field(..., description="The right edge of the window, greater than `x_min`.")
+    y_min: Finite = Field(..., description="The bottom edge of the window; a curve may run out of it.")
+    y_max: Finite = Field(..., description="The top edge of the window, greater than `y_min`.")
+    sliders: tuple[Slider, ...] = Field(
+        ...,
+        max_length=MAX_SLIDERS,
+        description=(
+            f"Up to {MAX_SLIDERS} parameters the student moves, each with a `name` the curves use "
+            "(a lowercase letter or word, never x), a `min`, a `max`, a `step`, and a `default` that is `min` plus whole steps. "
+            "Empty when the curves need none."
+        ),
+    )
+    curves: tuple[Curve, ...] = Field(
+        ...,
+        max_length=MAX_CURVES,
+        description=(
+            f"Up to {MAX_CURVES} functions of x, each with a `label` that names it in plain text and an `expression` "
+            "in Python arithmetic over x and the slider names: + - * /, ** for powers, the numbers pi and e, "
+            f"and the functions {', '.join(Expression.FUNCTIONS)}; for example `a * sin(b * x)` or `x - x**3 / 6`."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _window_is_ordered(self) -> Self:
+        if not (self.x_min < self.x_max and self.y_min < self.y_max):
+            raise ValueError("The window needs x_min < x_max and y_min < y_max")
+        return self
+
+    @model_validator(mode="after")
+    def _slider_names_are_free(self) -> Self:
+        names = [slider.name for slider in self.sliders]
+        if len(set(names)) < len(names) or self.VARIABLE in names or Expression.RESERVED_NAMES.intersection(names):
+            raise ValueError(f"Sliders {names} need distinct names, none of them x, a constant or a function")
+        return self
+
+    @model_validator(mode="after")
+    def _curves_use_known_names(self) -> Self:
+        known = {self.VARIABLE, *(slider.name for slider in self.sliders)}
+        for curve in self.curves:
+            if unknown := curve.expression.variables - known:
+                raise ValueError(f"Curve {curve.label!r} uses {sorted(unknown)}, which is neither x nor a slider")
+        return self
+
+    @model_validator(mode="after")
+    def _curves_show_in_the_window(self) -> Self:
+        if not self.curves:
+            raise ValueError("A plot needs a curve")
+        for curve in self.curves:
+            visible = sum(self.y_min <= curve.expression.at(values) <= self.y_max for values in self._samples())
+            if visible < self.MIN_VISIBLE_SAMPLES:
+                raise ValueError(
+                    f"Curve {curve.label!r} shows in the window at only {visible} of {self.SAMPLES} points"
+                )
+        return self
+
+    def _samples(self) -> tuple[Values, ...]:
+        """Where the curves are checked: across the x-axis, with every slider where it starts."""
+        start = {slider.name: slider.default for slider in self.sliders}
+        step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
+        return tuple(start | {self.VARIABLE: self.x_min + i * step} for i in range(self.SAMPLES))

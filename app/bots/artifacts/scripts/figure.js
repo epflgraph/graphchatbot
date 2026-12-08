@@ -1,0 +1,116 @@
+/** The window of the plane a figure shows, and where its points land on a canvas. */
+class Viewport {
+  constructor(xMin, xMax, yMin, yMax) {
+    Object.assign(this, { xMin, xMax, yMin, yMax });
+  }
+
+  /** `count` + 1 evenly spaced values of x, from one edge of the window to the other. */
+  xs(count) {
+    return Array.from({ length: count + 1 }, (_, i) => this.xMin + (i * (this.xMax - this.xMin)) / count);
+  }
+
+  /** Where the point (`x`, `y`) lands on a canvas `width` × `height` pixels. */
+  toPixel([x, y], width, height) {
+    return [
+      ((x - this.xMin) / (this.xMax - this.xMin)) * width,
+      height - ((y - this.yMin) / (this.yMax - this.yMin)) * height,
+    ];
+  }
+
+  /** The round values between `min` and `max` worth a grid line: about `count` of them. */
+  static ticks(min, max, count = 8) {
+    const rough = (max - min) / count;
+    const power = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 5, 10].map((multiple) => multiple * power).find((candidate) => candidate >= rough);
+    const first = Math.ceil(min / step);
+    return Array.from({ length: Math.floor(max / step) - first + 1 }, (_, i) => (first + i) * step);
+  }
+}
+
+/** A canvas that draws lines in a viewport, over a grid and its axes, sharp on any screen. */
+class Figure {
+  // The colour of each line drawn, in order, as a CSS variable of the page.
+  static PALETTE = ["--curve-1", "--curve-2", "--curve-3"];
+  static NUMBER = new Intl.NumberFormat("en", { maximumSignificantDigits: 3, useGrouping: false });
+
+  constructor(viewport, label) {
+    this.viewport = viewport;
+    this.canvas = document.createElement("canvas");
+    this.canvas.setAttribute("role", "img");
+    this.canvas.setAttribute("aria-label", label);
+    this.pen = this.canvas.getContext("2d");
+  }
+
+  get width() {
+    return this.canvas.clientWidth;
+  }
+
+  get height() {
+    return this.canvas.clientHeight;
+  }
+
+  /** Calls `draw` again each time the canvas changes size. */
+  onResize(draw) {
+    new ResizeObserver(draw).observe(this.canvas);
+  }
+
+  /** Wipes the canvas, sized to the screen's pixels, and draws the grid and the axes. */
+  clear() {
+    const scale = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(this.width * scale);
+    this.canvas.height = Math.round(this.height * scale);
+    this.pen.setTransform(scale, 0, 0, scale, 0, 0);
+    this.drawGrid();
+  }
+
+  /** Draws `points` as one line, broken wherever a point has no value, in the palette's `index`th colour. */
+  line(points, index) {
+    const pen = this.pen;
+    // Far off the canvas a line only needs to leave it; nearer coordinates keep the canvas exact.
+    const limit = 4 * this.height;
+    pen.strokeStyle = this.colour(Figure.PALETTE[index]);
+    pen.lineWidth = 2;
+    pen.beginPath();
+    let drawing = false;
+    for (const point of points) {
+      if (!Number.isFinite(point[1])) {
+        drawing = false;
+        continue;
+      }
+      const [x, y] = this.viewport.toPixel(point, this.width, this.height);
+      const clamped = Math.max(-limit, Math.min(limit, y));
+      drawing ? pen.lineTo(x, clamped) : pen.moveTo(x, clamped);
+      drawing = true;
+    }
+    pen.stroke();
+  }
+
+  drawGrid() {
+    const { pen, viewport, width, height } = this;
+    pen.font = "12px system-ui, sans-serif";
+    pen.fillStyle = this.colour("--muted");
+    for (const x of Viewport.ticks(viewport.xMin, viewport.xMax)) {
+      const [px] = viewport.toPixel([x, 0], width, height);
+      this.rule(px, 0, px, height, x === 0 ? "--muted" : "--grid");
+      pen.fillText(Figure.NUMBER.format(x), px + 3, height - 4);
+    }
+    for (const y of Viewport.ticks(viewport.yMin, viewport.yMax)) {
+      const [, py] = viewport.toPixel([0, y], width, height);
+      this.rule(0, py, width, py, y === 0 ? "--muted" : "--grid");
+      pen.fillText(Figure.NUMBER.format(y), 3, py - 3);
+    }
+  }
+
+  rule(x1, y1, x2, y2, colour) {
+    this.pen.strokeStyle = this.colour(colour);
+    this.pen.lineWidth = 1;
+    this.pen.beginPath();
+    this.pen.moveTo(x1, y1);
+    this.pen.lineTo(x2, y2);
+    this.pen.stroke();
+  }
+
+  colour(variable) {
+    return getComputedStyle(document.documentElement).getPropertyValue(variable);
+  }
+}

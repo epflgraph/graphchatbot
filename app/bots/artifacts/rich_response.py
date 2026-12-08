@@ -76,6 +76,7 @@ class ResponseBlockType(StrEnum):
     COLLAPSIBLE = "collapsible"
     HINT = "hint"
     VIDEO = "video"
+    FUNCTION_PLOT = "function_plot"
 
 
 class ResponseBlock(Artifact):

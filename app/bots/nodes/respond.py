@@ -20,6 +20,7 @@ from app.bots.artifacts.rich_response import (
     moments_too_close,
     repair_partial_text,
 )
+from app.bots.artifacts.widgets import WidgetBlock
 from app.bots.base import Bot, BotState
 from app.bots.languages import no_answer
 from app.bots.utils import STATUS_RESPONDING, NumberedSources, TurnEvent, announce, stream_text
@@ -83,6 +84,8 @@ class StreamedReply:
         # The `source_number` of each video the reply may show, and of each one a block has shown so far.
         self._videos = ()
         self._shown_videos = set()
+        # How many widgets the reply shows so far.
+        self._num_widgets = 0
         # How many blocks are processed, and the text streamed so far of the one being written.
         self._num_processed_blocks = 0
         self._streamed_block_text = ""
@@ -162,7 +165,7 @@ class StreamedReply:
             return None
 
     def _resolve_block(self, block: ResponseBlock) -> ResponseBlock | None:
-        """`block` with its `source_number` references resolved; None for a video that is not one of the reply's."""
+        """`block` with its references resolved; None for a video the reply doesn't list, or a widget past the cap."""
         if isinstance(block, CitingBlock):
             if unknown := sorted({number for number in block.source_numbers if number not in self._sources}):
                 # An invented number costs its citation, not what the block says.
@@ -178,6 +181,11 @@ class StreamedReply:
             self._cite(block.video_number)
             self._shown_videos.add(block.video_number)
             return block.model_copy(update={"video_url": self._sources.url(block.video_number)})
+        if isinstance(block, WidgetBlock):
+            if self._num_widgets >= block.MAX_PER_REPLY:
+                logger.warning("Dropped a %s block: the reply already shows a widget", block.type)
+                return None
+            self._num_widgets += 1
         return block
 
     def _write_block(self, text: str) -> bool:

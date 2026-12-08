@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #1f2328;
+    --muted: #59636e;
+    --card: #ffffff;
+    --line: #d1d9e0;
+    --grid: #eef1f4;
+    --accent: #0969da;
+    --curve-1: #0969da;
+    --curve-2: #cf222e;
+    --curve-3: #1a7f37;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e6edf3;
+      --muted: #9198a1;
+      --card: #151b23;
+      --line: #3d444d;
+      --grid: #212830;
+      --accent: #4493f8;
+      --curve-1: #4493f8;
+      --curve-2: #f85149;
+      --curve-3: #3fb950;
+    }
+  }
+  html, body { margin: 0; background: transparent; }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .widget { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; }
+  .widget h1 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .widget canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: pan-y; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--muted); }
+  .legend li::before { content: ""; display: inline-block; width: 14px; height: 3px; margin: 0 6px 3px 0; border-radius: 2px; background: var(--swatch); }
+  .controls { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; border: 0; }
+  .slider { display: grid; grid-template-columns: minmax(2.5em, auto) 1fr 4.5em; align-items: center; gap: 10px; }
+  .slider input { width: 100%; accent-color: var(--accent); }
+  .slider output { font-variant-numeric: tabular-nums; text-align: right; }
+</style>
+</head>
+<body>
+<main class="widget"></main>
+<script type="application/json" id="spec">{{ spec | tojson }}</script>
+{#- SHORTCUT: an admin CSP that bans inline scripts leaves the card blank; upgrade: a static line the widget removes as it mounts. #}
+{% for script in scripts %}
+<script>
+{{ script | safe }}
+</script>
+{% endfor %}
+</body>
+</html>
