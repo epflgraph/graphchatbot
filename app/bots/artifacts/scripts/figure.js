@@ -17,6 +17,11 @@ class Viewport {
     ];
   }
 
+  /** The window `reach` above and below the origin, `aspect` times as wide as tall, so both axes share one scale. */
+  static around(reach, aspect) {
+    return new Viewport(-reach * aspect, reach * aspect, -reach, reach);
+  }
+
   /** The round values between `min` and `max` worth a grid line: about `count` of them. */
   static ticks(min, max, count = 8) {
     const rough = (max - min) / count;
@@ -67,24 +72,48 @@ class Figure {
 
   /** Draws `points` as one line, broken wherever a point has no value, in the palette's `index`th colour. */
   line(points, index) {
+    this.path(points, Figure.PALETTE[index], 2);
+  }
+
+  /** Draws `points` as one line, broken wherever a point has no value, `width` pixels wide in the page's `colour`. */
+  path(points, colour, width = 1, dashed = false) {
     const pen = this.pen;
     // Far off the canvas a line only needs to leave it; nearer coordinates keep the canvas exact.
     const limit = 4 * this.height;
-    pen.strokeStyle = this.colour(Figure.PALETTE[index]);
-    pen.lineWidth = 2;
+    pen.strokeStyle = this.colour(colour);
+    pen.lineWidth = width;
+    pen.setLineDash(dashed ? [6, 4] : []);
     pen.beginPath();
-    let drawing = false;
+    let previous = null;
+    // Where the last segment drawn ended, so the next one carries on from it and the line keeps its joins.
+    let penAt = null;
     for (const point of points) {
-      if (!Number.isFinite(point[1])) {
-        drawing = false;
-        continue;
+      const pixel = Number.isFinite(point[1]) ? this.viewport.toPixel(point, this.width, this.height) : null;
+      const segment = previous && pixel ? Figure.clip(previous, pixel, limit) : null;
+      if (segment) {
+        const [start, end] = segment;
+        if (start !== penAt) pen.moveTo(...start);
+        pen.lineTo(...end);
+        penAt = end;
       }
-      const [x, y] = this.viewport.toPixel(point, this.width, this.height);
-      const clamped = Math.max(-limit, Math.min(limit, y));
-      drawing ? pen.lineTo(x, clamped) : pen.moveTo(x, clamped);
-      drawing = true;
+      previous = pixel;
     }
     pen.stroke();
+  }
+
+  /** The part of the segment from `start` to `end` at most `limit` pixels above or below the canvas; null if none. */
+  static clip(start, end, limit) {
+    const [startAcross, startDown] = start;
+    const [endAcross, endDown] = end;
+    const fall = endDown - startDown;
+    if (fall === 0) return Math.abs(startDown) <= limit ? [start, end] : null;
+    // Where along the segment, from 0 at `start` to 1 at `end`, it crosses each edge of the band.
+    const crossings = [-limit, limit].map((edge) => (edge - startDown) / fall);
+    const enter = Math.max(0, Math.min(...crossings));
+    const leave = Math.min(1, Math.max(...crossings));
+    if (enter > leave) return null;
+    const at = (share) => [startAcross + share * (endAcross - startAcross), startDown + share * fall];
+    return [enter === 0 ? start : at(enter), leave === 1 ? end : at(leave)];
   }
 
   drawGrid() {

@@ -41,6 +41,8 @@
   .slider input { width: 100%; accent-color: var(--accent); }
   .slider output { font-variant-numeric: tabular-nums; text-align: right; }
   .controls:disabled { opacity: 0.45; }
+  .controls[data-layout="matrix"] { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .readout { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
   .gate { margin: 12px 0 0; }
   .gate p { margin: 0 0 6px; color: var(--muted); }
   .gate-row { display: flex; gap: 8px; }

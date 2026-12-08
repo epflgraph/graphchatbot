@@ -77,6 +77,7 @@ class ResponseBlockType(StrEnum):
     HINT = "hint"
     VIDEO = "video"
     FUNCTION_PLOT = "function_plot"
+    LINEAR_MAP = "linear_map"
 
 
 class ResponseBlock(Artifact):

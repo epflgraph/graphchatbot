@@ -1,5 +1,8 @@
 /** An interactive figure: its block as data, a stage to draw on, and the sliders that redraw it. */
 class Widget {
+  // How the sliders sit: "list", one per row, or "matrix", two per row.
+  static LAYOUT = "list";
+
   /** Mounts the widget this page carries, as a `Type`. */
   static start(Type) {
     const spec = JSON.parse(document.getElementById("spec").textContent);
@@ -16,6 +19,7 @@ class Widget {
   mount(root) {
     const title = Object.assign(document.createElement("h1"), { textContent: this.spec.title });
     const controls = Object.assign(document.createElement("fieldset"), { className: "controls" });
+    controls.dataset.layout = this.constructor.LAYOUT;
     controls.append(...this.sliders.map((slider) => slider.element));
     for (const slider of this.sliders) slider.onChange(() => this.draw());
     const ask = Object.assign(document.createElement("button"), { type: "button", className: "ask", textContent: "Ask about this" });

@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from app.bots.artifacts.base import Artifact
 from app.bots.artifacts.expression import Expression, Formula, Values
@@ -91,13 +91,13 @@ class Slider(BaseModel):
     default: Finite
 
     @model_validator(mode="after")
-    def _track_is_ordered(self) -> Self:
+    def _has_an_ordered_track(self) -> Self:
         if not (self.min <= self.default <= self.max and 0 < self.step <= self.max - self.min):
             raise ValueError(f"Slider {self.name!r} needs min <= default <= max, and a positive step that fits between")
         return self
 
     @model_validator(mode="after")
-    def _track_reaches_the_default(self) -> Self:
+    def _can_show_the_default(self) -> Self:
         # A range input stops only at `min` plus whole steps, so the page opens where validation looked only on one.
         steps = (self.default - self.min) / self.step
         if not math.isclose(steps, round(steps)):
@@ -193,3 +193,46 @@ class FunctionPlotBlock(WidgetBlock):
         start = {slider.name: slider.default for slider in self.sliders}
         step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
         return tuple(start | {self.VARIABLE: self.x_min + i * step} for i in range(self.SAMPLES))
+
+
+class LinearMapBlock(WidgetBlock):
+    """The matrix [[a11, a12], [a21, a22]] acting on a grid and the unit circle, with its determinant and real
+    eigenvectors, for the student to edit; at most one per reply, with a matrix of your own and never one from an
+    exercise the student is solving.
+    """
+
+    SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
+    # How far each entry's slider reaches either side of zero.
+    MAX_ENTRY_VALUE: ClassVar[int] = 5
+    # The sliders' step: coarse enough for a mouse to land on 0 or 1 exactly.
+    ENTRY_STEP: ClassVar[float] = 0.1
+    # The range every entry's description states, from the sliders' own track.
+    ENTRY_RANGE: ClassVar[str] = f"from -{MAX_ENTRY_VALUE} to {MAX_ENTRY_VALUE} in steps of {ENTRY_STEP}"
+
+    type: Literal[ResponseBlockType.LINEAR_MAP]
+    title: WidgetTitle
+    a11: Finite = Field(..., description=f"The top-left entry, {ENTRY_RANGE}.")
+    a12: Finite = Field(..., description=f"The top-right entry, {ENTRY_RANGE}.")
+    a21: Finite = Field(..., description=f"The bottom-left entry, {ENTRY_RANGE}.")
+    a22: Finite = Field(..., description=f"The bottom-right entry, {ENTRY_RANGE}.")
+    prediction: Prediction
+
+    @property
+    def entries(self) -> dict[str, float]:
+        """Each entry by name, row by row."""
+        return {"a11": self.a11, "a12": self.a12, "a21": self.a21, "a22": self.a22}
+
+    @computed_field
+    @property
+    def sliders(self) -> tuple[Slider, ...]:
+        """One slider per entry, starting at it; the page draws these, and the model never writes them."""
+        return tuple(
+            Slider(name=name, min=-self.MAX_ENTRY_VALUE, max=self.MAX_ENTRY_VALUE, step=self.ENTRY_STEP, default=entry)
+            for name, entry in self.entries.items()
+        )
+
+    @model_validator(mode="after")
+    def _sliders_can_show_the_entries(self) -> Self:
+        # Building a slider runs its own checks, which refuse an entry it can't stop at.
+        _ = self.sliders
+        return self
