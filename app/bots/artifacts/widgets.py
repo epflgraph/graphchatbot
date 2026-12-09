@@ -240,3 +240,21 @@ class LinearMapBlock(WidgetBlock):
         # Building a slider runs its own checks, which refuse an entry it can't stop at.
         _ = self.sliders
         return self
+
+
+class TargetLinearMapBlock(LinearMapBlock):
+    """A linear map the student slides to: it opens at the identity matrix, with [[a11, a12], [a21, a22]] as the
+    target, and shows the grid, the unit circle, the determinant, real eigenvalues and eigenvectors of the matrix the
+    sliders stand at. Show one when the student asks what a 2×2 matrix does to the plane, such as a shear, a rotation,
+    a projection or its eigenvectors, so they find the answer by sliding to it. At most one per reply, and never with
+    the matrix an exercise asks the student to find as the target.
+    """
+
+    # Where the sliders open; the model's entries become the target.
+    IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
+
+    @computed_field
+    @property
+    def sliders(self) -> tuple[Slider, ...]:
+        """The map's sliders, opening at the identity instead of on the entries."""
+        return tuple(slider.model_copy(update={"default": self.IDENTITY[slider.name]}) for slider in super().sliders)

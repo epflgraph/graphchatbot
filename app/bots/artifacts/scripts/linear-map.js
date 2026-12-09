@@ -16,11 +16,19 @@ class LinearMap extends Widget {
       const angle = (2 * Math.PI * index) / LinearMap.CIRCLE_POINTS;
       return [Math.cos(angle), Math.sin(angle)];
     });
-    // The window stays put as the student edits, so a growing or shrinking picture reads as one.
-    const farthest = Math.max(...this.circle.map((point) => Math.hypot(...this.matrix.apply(point))));
+    // When the sliders open away from the model's matrix, that matrix is the goal the student slides to.
+    const entries = new Matrix2(...this.sliders.map((slider) => spec[slider.name]));
+    this.target = spec.sliders.every((slider) => slider.default === spec[slider.name]) ? null : entries;
+    // The window stays put as the student edits, so a growing or shrinking picture reads as one; it fits the target.
+    const shown = this.target ? [this.matrix, this.target] : [this.matrix];
+    const lengths = shown.flatMap((matrix) => this.circle.map((point) => Math.hypot(...matrix.apply(point))));
+    const farthest = Math.max(...lengths);
     this.reach = Math.max(LinearMap.MIN_REACH, LinearMap.MARGIN * farthest);
     this.figure = new Figure(Viewport.around(this.reach, 16 / 9), spec.title);
     this.readout = Object.assign(document.createElement("p"), { className: "readout" });
+    this.goal = this.target
+      ? Object.assign(document.createElement("p"), { className: "goal", textContent: LinearMap.goal(this.target) })
+      : null;
     this.figure.onResize(() => this.draw());
   }
 
@@ -43,6 +51,7 @@ class LinearMap extends Widget {
       legend.append(entry);
     }
     const stage = document.createElement("div");
+    if (this.goal) stage.append(this.goal);
     stage.append(this.figure.canvas, legend, this.readout);
     return stage;
   }
@@ -65,6 +74,13 @@ class LinearMap extends Widget {
     figure.line([[0, 0], matrix.apply([1, 0])], 0);
     figure.line([[0, 0], matrix.apply([0, 1])], 1);
     this.readout.textContent = LinearMap.describe(matrix.determinant, pairs);
+  }
+
+  /** The line above the figure naming the matrix the student slides to. */
+  static goal({ a11, a12, a21, a22 }) {
+    const rows = [[a11, a12], [a21, a22]].map((row) => row.map((entry) => Slider.NUMBER.format(entry)).join(", "));
+    const [top, bottom] = rows;
+    return `Slide until A = [[${top}], [${bottom}]]`;
   }
 
   /** The determinant and the real eigenvalues, in symbols, as the readout under the figure shows them. */
