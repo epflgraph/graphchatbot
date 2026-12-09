@@ -40,15 +40,9 @@
   .slider { display: grid; grid-template-columns: minmax(2.5em, auto) 1fr 4.5em; align-items: center; gap: 10px; }
   .slider input { width: 100%; accent-color: var(--accent); }
   .slider output { font-variant-numeric: tabular-nums; text-align: right; }
-  .controls:disabled { opacity: 0.45; }
   .controls[data-layout="matrix"] { grid-template-columns: 1fr 1fr; column-gap: 24px; }
   .readout { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
-  .gate { margin: 12px 0 0; }
-  .gate p { margin: 0 0 6px; color: var(--muted); }
-  .gate-row { display: flex; gap: 8px; }
-  .gate input { flex: 1; min-width: 0; }
-  .widget input[type="text"], .widget button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
-  .widget button { cursor: pointer; }
+  .widget button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
   .widget button:hover { border-color: var(--accent); }
   .ask { margin: 12px 0 0; }
 </style>

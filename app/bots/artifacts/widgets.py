@@ -25,14 +25,14 @@ WidgetTitle = Annotated[
     ),
 ]
 
-# A question to answer before the controls unlock; written above the widget, so the chat renders its LaTeX.
+# A question to think about before moving the controls; written above the widget, so the chat renders its LaTeX.
 # Stripped, so a blank question counts as none.
-Prediction = Annotated[
+PredictionQuestion = Annotated[
     BlockText,
     AfterValidator(str.strip),
     Field(
         description=(
-            "A question the student answers before the controls unlock, about what moving them will show, "
+            "A question for the student to think about before moving the controls, about what moving them will show, "
             "in Markdown and LaTeX, never HTML tags; empty for none, and when there are no sliders."
         ),
     ),
@@ -48,7 +48,7 @@ class WidgetPage(Artifact):
     TEMPLATE_NAME = "widget-page.html"
     SCRIPT_DIR: ClassVar[Path] = Path(__file__).parent / "scripts"
     # The scripts every widget runs on, before its own.
-    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "slider.js", "prediction-gate.js", "widget.js")
+    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "slider.js", "widget.js")
 
     spec: dict[str, Any]
     scripts: tuple[str, ...]
@@ -62,7 +62,9 @@ class WidgetPage(Artifact):
 
 
 class WidgetBlock(ResponseBlock):
-    """An interactive figure in the reply; each subclass declares `title` right after its `type`, and `prediction` last."""
+    """An interactive figure in the reply; each subclass declares `title` right after its `type`, and
+    `prediction_question` last.
+    """
 
     TEMPLATE_NAME = "widget.md"
     # Max widgets shown in a single reply.
@@ -71,9 +73,9 @@ class WidgetBlock(ResponseBlock):
     SCRIPTS: ClassVar[tuple[str, ...]]
 
     def _context(self) -> dict[str, Any]:
-        page = WidgetPage(spec=self.model_dump(mode="json"), scripts=self.SCRIPTS)
+        page = WidgetPage(spec=self.model_dump(mode="json", exclude={"prediction_question"}), scripts=self.SCRIPTS)
         return {
-            "prediction": self.prediction,
+            "prediction_question": self.prediction_question,
             "title": html.escape(self.title),
             "embeds": html.escape(json.dumps([page.render()])),
         }
@@ -155,7 +157,7 @@ class FunctionPlotBlock(WidgetBlock):
             "`sum(x**k / factorial(k) for k in range(n + 1))`."
         ),
     )
-    prediction: Prediction
+    prediction_question: PredictionQuestion
 
     @model_validator(mode="after")
     def _window_is_ordered(self) -> Self:
@@ -217,7 +219,7 @@ class LinearMapBlock(WidgetBlock):
     a12: Finite = Field(..., description=f"The top-right entry, {ENTRY_RANGE}.")
     a21: Finite = Field(..., description=f"The bottom-left entry, {ENTRY_RANGE}.")
     a22: Finite = Field(..., description=f"The bottom-right entry, {ENTRY_RANGE}.")
-    prediction: Prediction
+    prediction_question: PredictionQuestion
 
     @property
     def entries(self) -> dict[str, float]:

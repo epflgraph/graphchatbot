@@ -24,10 +24,7 @@ class Widget {
     for (const slider of this.sliders) slider.onChange(() => this.draw());
     const ask = Object.assign(document.createElement("button"), { type: "button", className: "ask", textContent: "Ask about this" });
     ask.addEventListener("click", () => this.frame.ask(this.question()));
-    root.append(title, this.stage());
-    // With no slider there is nothing to unlock, so no gate.
-    if (this.spec.prediction && this.sliders.length) root.append(new PredictionGate(controls).element);
-    root.append(controls, ask);
+    root.append(title, this.stage(), controls, ask);
     this.draw();
     this.frame.followHeight();
   }
