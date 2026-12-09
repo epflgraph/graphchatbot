@@ -6,6 +6,10 @@ from app.compilation.templates import render_prompt
 # when a turn carries no supported language.
 UNDETERMINED = "und"
 
+# ISO 639-2 for "no linguistic content": the detector's answer when a turn,
+# such as a bare formula, carries no language at all.
+NO_LANGUAGE = "zxx"
+
 # The languages a bot can be instructed to reply in, ISO code to English name:
 # English, plus French, German, Swiss German and Italian. Codes are ISO 639-1
 # except `gsw`, which is 639-3; Swiss German has no two-letter code.

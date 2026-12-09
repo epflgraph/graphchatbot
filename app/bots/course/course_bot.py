@@ -253,7 +253,10 @@ class RichResponseCourseBot(CourseBot):
         tools = self.build_tools()
 
         workflow = StateGraph(BotState, context_schema=Bot)
-        workflow.add_node(Node.DETECT_LANGUAGE, make_detect_language_node(LanguageDetectorCompiler))
+        workflow.add_node(
+            Node.DETECT_LANGUAGE,
+            make_detect_language_node(LanguageDetectorCompiler, fallback_lang_code=self.content_language),
+        )
         workflow.add_node(
             Node.CLASSIFY,
             make_classify_node(self.CATEGORIES, fallback=RequestType.GREETING, compiler=ClassifyCompiler),
@@ -277,7 +280,6 @@ class RichResponseCourseBot(CourseBot):
                 compiler=self.response_compiler,
                 response_schema=self.response_schema,
                 retrieved_sources=self.retrieved_sources,
-                fallback_lang_code=self.content_language,
             ),
         )
 
