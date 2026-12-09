@@ -277,6 +277,7 @@ class RichResponseCourseBot(CourseBot):
                 compiler=self.response_compiler,
                 response_schema=self.response_schema,
                 retrieved_sources=self.retrieved_sources,
+                fallback_lang_code=self.content_language,
             ),
         )
 
