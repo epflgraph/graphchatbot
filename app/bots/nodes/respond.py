@@ -18,7 +18,6 @@ from app.bots.artifacts.rich_response import (
     VideoBlock,
     is_video,
     moments_too_close,
-    repair_partial_text,
 )
 from app.bots.artifacts.widgets import WidgetBlock
 from app.bots.base import Bot, BotState
@@ -63,9 +62,10 @@ class StreamedReply:
     A source's citation chip goes out the first time a complete block cites it or shows its video, and
     citations are renumbered in that order, since Open WebUI numbers sources as they arrive. The model
     writes its blocks one at a time, so a block is complete once the next one starts or the response is
-    complete. Text goes out as it grows; any other block waits until it is complete, since half a
-    `<details>` shows as raw tags. Each complete block has what it refers to checked, is validated, then
-    dropped or written out. A listed video that no block shows goes out at the end.
+    complete. While a block is written, its class says what shows of it: its announcement as the status
+    line, and its partial text, which only text has, since half a `<details>` shows as raw tags. Each
+    complete block has what it refers to checked, is validated, then dropped or written out. A listed video
+    that no block shows goes out at the end.
     """
 
     def __init__(
@@ -75,11 +75,17 @@ class StreamedReply:
         stream_writer: Callable[[TurnEvent], None],
         *,
         lang_code: str | None,
+        announce_status: Callable[[str], None],
     ):
         self._schema = schema
         self._sources = sources
         self._stream_writer = stream_writer
         self._lang_code = lang_code
+        self._announce_status = announce_status
+        # Each block the reply offers, by `type`.
+        self._blocks_by_type = schema.blocks_by_type()
+        # Whether the block being written has put its status line up.
+        self._announcing = False
         # The text written so far, which is also what the transcript keeps.
         self._text = ""
         # The `source_number` of each chip written so far, in the order Open WebUI numbers them.
@@ -105,7 +111,7 @@ class StreamedReply:
         for block in blocks[self._num_processed_blocks : -1]:
             self._process_block(block)
         if blocks:
-            self._grow_text(blocks[-1])
+            self._grow_block(blocks[-1])
 
     def end(self, response: RawResponse) -> None:
         """Process the blocks still left, now that the model's response is complete, then any video no block showed."""
@@ -120,14 +126,21 @@ class StreamedReply:
 
     async def write_paragraph(self, text: str) -> None:
         """Write `text` after the reply, as a paragraph of its own."""
+        self._reset_status()
         if self._text:
             self._write_text(RichResponse.BLOCK_SEPARATOR)
         await stream_text(text, self._write_text)
 
-    def _grow_text(self, block: RawBlock) -> None:
-        content = repair_partial_text(block.get("content") or "")
-        if block.get("type") == ResponseBlockType.TEXT:
-            self._write_block(content)
+    def _grow_block(self, block: RawBlock) -> None:
+        """Put up the announcement of the block the model is still writing, once, and write out its new text."""
+        if block.get("type") not in self._blocks_by_type:
+            # Its `type` is still being written.
+            return
+        block_class = self._blocks_by_type[block["type"]]
+        if block_class.ANNOUNCEMENT and not self._announcing:
+            self._announcing = True
+            self._announce_status(block_class.ANNOUNCEMENT)
+        self._write_block(block_class.partial_text(block))
 
     def _cite(self, source_number: int) -> int:
         """The citation number of source `source_number`, writing its chip the first time it is cited."""
@@ -158,6 +171,13 @@ class StreamedReply:
             logger.warning("A %s block's text changed after it was written out; its ending is left out", block.type)
         self._num_processed_blocks += 1
         self._streamed_block_text = ""
+        self._reset_status()
+
+    def _reset_status(self) -> None:
+        """Put the reply's own status line back up."""
+        if self._announcing:
+            self._announcing = False
+            self._announce_status(STATUS_RESPONDING)
 
     def _validate_block(self, data: RawBlock) -> ResponseBlock | None:
         """The block `data` describes, with its references filled in, or None if it fails the schema or is dropped."""
@@ -224,7 +244,13 @@ class RespondNode:
 
         schema = self._config.response_schema
         sources = self._config.retrieved_sources(state["messages"])
-        reply = StreamedReply(schema, sources, runtime.stream_writer, lang_code=state.get("lang_code"))
+        reply = StreamedReply(
+            schema,
+            sources,
+            runtime.stream_writer,
+            lang_code=state.get("lang_code"),
+            announce_status=lambda template: announce(template, runtime),
+        )
         videos = tuple(number for number, source in enumerate(sources.sources, start=1) if is_video(source.url))
         compiler = self._config.compiler
         response = await stream_structured_response(

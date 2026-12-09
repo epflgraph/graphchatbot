@@ -64,7 +64,7 @@ TurnEvent = Status | Source | str
 
 
 def announce(template: str, runtime: Runtime[Bot], **context: Any) -> None:
-    """Put `template`'s line on screen before any reply. Status lines are English whatever
+    """Put `template`'s line on screen above the reply. Status lines are English whatever
     the conversation's language, so no turn has to know its language first."""
     line = render_prompt(runtime.context.prompt_search_path, template, **context)
     runtime.stream_writer(Status(line.strip()))

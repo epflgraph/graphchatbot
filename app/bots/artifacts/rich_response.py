@@ -88,6 +88,13 @@ class ResponseBlock(Artifact):
     TEMPLATE_DIR = Path(__file__).parent / "templates"
     # Markdown, so the model's Markdown and LaTeX and the templates' tags go through as written.
     AUTOESCAPE = False
+    # The status line shown while the model writes this block, if any.
+    ANNOUNCEMENT: ClassVar[str | None] = None
+
+    @classmethod
+    def partial_text(cls, block: dict[str, Any]) -> str:
+        """What the student reads of this block while the model writes it."""
+        return ""
 
     def _context(self) -> dict[str, Any]:
         return self.model_dump()
@@ -120,11 +127,17 @@ class TextBlock(CitingBlock):
     source_numbers: SourceNumbers
     content: BlockText = Field(..., description="Markdown and LaTeX, never HTML tags.")
 
+    @classmethod
+    def partial_text(cls, block: dict[str, Any]) -> str:
+        """The content written so far."""
+        return repair_partial_text(block.get("content") or "")
+
 
 class CollapsibleBlock(CitingBlock):
     """A titled block the student expands to read."""
 
     TEMPLATE_NAME = "collapsible.md"
+    ANNOUNCEMENT = "status-expanding.md"
 
     type: Literal[ResponseBlockType.COLLAPSIBLE]
     title: BlockText = Field(
@@ -141,6 +154,8 @@ class CollapsibleBlock(CitingBlock):
 
 class HintBlock(CollapsibleBlock):
     """One progressive hint, which the student expands to read."""
+
+    ANNOUNCEMENT = "status-hinting.md"
 
     type: Literal[ResponseBlockType.HINT]
 
@@ -278,11 +293,20 @@ class RichResponse(BaseModel):
     blocks: tuple[ResponseBlock, ...]
 
     @classmethod
+    def block_classes(cls) -> tuple[type[ResponseBlock], ...]:
+        """Each block this reply offers, in the order `blocks` lists them."""
+        block_union = _block_union(cls)
+        return get_args(block_union) or (block_union,)
+
+    @classmethod
+    def blocks_by_type(cls) -> dict[ResponseBlockType, type[ResponseBlock]]:
+        """Each block this reply offers, by its `type`."""
+        return {get_args(block.model_fields["type"].annotation)[0]: block for block in cls.block_classes()}
+
+    @classmethod
     def block_schemas(cls) -> tuple[dict[str, Any], ...]:
         """The JSON schema of each block this reply offers, in the order `blocks` lists them."""
-        block_union = _block_union(cls)
-        block_classes = get_args(block_union) or (block_union,)
-        return tuple(block.model_json_schema() for block in block_classes)
+        return tuple(block.model_json_schema() for block in cls.block_classes())
 
     @classmethod
     def field_descriptions(cls, exclude: Collection[str] = ()) -> dict[str, str]:
@@ -292,8 +316,7 @@ class RichResponse(BaseModel):
     @classmethod
     def restrict_videos_to(cls, video_numbers: tuple[int, ...]) -> type[Self]:
         """This reply's schema with only `video_numbers` allowed as videos, and no video at all when it is empty."""
-        block_union = _block_union(cls)
-        blocks = tuple(block for block in get_args(block_union) or (block_union,) if not issubclass(block, VideoBlock))
+        blocks = tuple(block for block in cls.block_classes() if not issubclass(block, VideoBlock))
         videos = tuple[()]
         if video_numbers:
             number = Literal[video_numbers]

@@ -72,6 +72,7 @@ class WidgetBlock(ResponseBlock):
     MAX_PER_REPLY: ClassVar[int] = 1
     # The scripts that draw this widget, after the page's core ones.
     SCRIPTS: ClassVar[tuple[str, ...]]
+    ANNOUNCEMENT = "status-plotting.md"
     # The words the page writes itself, each in every language a reply can be in.
     LABELS: ClassVar[dict[str, dict[str, str]]] = {
         "ask_button": {
