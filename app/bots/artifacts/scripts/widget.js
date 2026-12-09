@@ -22,7 +22,11 @@ class Widget {
     controls.dataset.layout = this.constructor.LAYOUT;
     controls.append(...this.sliders.map((slider) => slider.element));
     for (const slider of this.sliders) slider.onChange(() => this.draw());
-    const ask = Object.assign(document.createElement("button"), { type: "button", className: "ask", textContent: "Ask about this" });
+    const ask = Object.assign(document.createElement("button"), {
+      type: "button",
+      className: "ask",
+      textContent: this.spec.labels.ask_button,
+    });
     ask.addEventListener("click", () => this.frame.ask(this.question()));
     root.append(title, this.stage(), controls, ask);
     this.draw();

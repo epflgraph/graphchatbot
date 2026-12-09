@@ -73,10 +73,13 @@ class StreamedReply:
         schema: type[RichResponse],
         sources: NumberedSources,
         stream_writer: Callable[[TurnEvent], None],
+        *,
+        lang_code: str | None,
     ):
         self._schema = schema
         self._sources = sources
         self._stream_writer = stream_writer
+        self._lang_code = lang_code
         # The text written so far, which is also what the transcript keeps.
         self._text = ""
         # The `source_number` of each chip written so far, in the order Open WebUI numbers them.
@@ -186,6 +189,7 @@ class StreamedReply:
                 logger.warning("Dropped a %s block: the reply already shows a widget", block.type)
                 return None
             self._num_widgets += 1
+            return block.model_copy(update={"lang_code": self._lang_code}) if self._lang_code else block
         return block
 
     def _write_block(self, text: str) -> bool:
@@ -220,7 +224,7 @@ class RespondNode:
 
         schema = self._config.response_schema
         sources = self._config.retrieved_sources(state["messages"])
-        reply = StreamedReply(schema, sources, runtime.stream_writer)
+        reply = StreamedReply(schema, sources, runtime.stream_writer, lang_code=state.get("lang_code"))
         videos = tuple(number for number, source in enumerate(sources.sources, start=1) if is_video(source.url))
         compiler = self._config.compiler
         response = await stream_structured_response(

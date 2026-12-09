@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
 from app.bots.artifacts.expression import Expression, Formula, Values
@@ -71,6 +72,25 @@ class WidgetBlock(ResponseBlock):
     MAX_PER_REPLY: ClassVar[int] = 1
     # The scripts that draw this widget, after the page's core ones.
     SCRIPTS: ClassVar[tuple[str, ...]]
+    # The words the page writes itself, each in every language a reply can be in.
+    LABELS: ClassVar[dict[str, dict[str, str]]] = {
+        "ask_button": {
+            "en": "Ask about this",
+            "fr": "Poser une question",
+            "de": "Frage dazu stellen",
+            "gsw": "Frage dazu stellen",
+            "it": "Fai una domanda",
+        },
+    }
+
+    # The reply's language, English until the turn's language fills it in; the model never writes it.
+    lang_code: SkipJsonSchema[str] = Field(default="en", exclude=True)
+
+    @computed_field
+    @property
+    def labels(self) -> dict[str, str]:
+        """Each label in the reply's language."""
+        return {name: texts[self.lang_code] for name, texts in self.LABELS.items()}
 
     def _context(self) -> dict[str, Any]:
         page = WidgetPage(spec=self.model_dump(mode="json", exclude={"prediction_question"}), scripts=self.SCRIPTS)
@@ -212,6 +232,36 @@ class LinearMapBlock(WidgetBlock):
     ENTRY_STEP: ClassVar[float] = 0.1
     # The range every entry's description states, from the sliders' own track.
     ENTRY_RANGE: ClassVar[str] = f"from -{MAX_ENTRY_VALUE} to {MAX_ENTRY_VALUE} in steps of {ENTRY_STEP}"
+    LABELS = WidgetBlock.LABELS | {
+        "goal_prefix": {
+            "en": "Slide until",
+            "fr": "Fais glisser les curseurs jusqu'à",
+            "de": "Verschiebe die Regler, bis",
+            "gsw": "Verschiebe die Regler, bis",
+            "it": "Sposta i cursori finché",
+        },
+        "unit_circle": {
+            "en": "unit circle under A",
+            "fr": "image du cercle unité par A",
+            "de": "Bild des Einheitskreises unter A",
+            "gsw": "Bild des Einheitskreises unter A",
+            "it": "immagine della circonferenza unitaria tramite A",
+        },
+        "eigenvectors": {
+            "en": "eigenvectors",
+            "fr": "vecteurs propres",
+            "de": "Eigenvektoren",
+            "gsw": "Eigenvektoren",
+            "it": "autovettori",
+        },
+        "no_real_eigenvalue": {
+            "en": "no real eigenvalue",
+            "fr": "aucune valeur propre réelle",
+            "de": "kein reeller Eigenwert",
+            "gsw": "kein reeller Eigenwert",
+            "it": "nessun autovalore reale",
+        },
+    }
 
     type: Literal[ResponseBlockType.LINEAR_MAP]
     title: WidgetTitle

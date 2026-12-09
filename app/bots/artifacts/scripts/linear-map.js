@@ -27,7 +27,7 @@ class LinearMap extends Widget {
     this.figure = new Figure(Viewport.around(this.reach, 16 / 9), spec.title);
     this.readout = Object.assign(document.createElement("p"), { className: "readout" });
     this.goal = this.target
-      ? Object.assign(document.createElement("p"), { className: "goal", textContent: LinearMap.goal(this.target) })
+      ? Object.assign(document.createElement("p"), { className: "goal", textContent: this.goalText(this.target) })
       : null;
     this.figure.onResize(() => this.draw());
   }
@@ -38,12 +38,13 @@ class LinearMap extends Widget {
   }
 
   stage() {
+    const { labels } = this.spec;
     const legend = Object.assign(document.createElement("ul"), { className: "legend" });
     const entries = [
       ["Ae₁", `var(${Figure.PALETTE[0]})`],
       ["Ae₂", `var(${Figure.PALETTE[1]})`],
-      ["unit circle under A", `var(${Figure.PALETTE[2]})`],
-      ["eigenvectors", "var(--muted)"],
+      [labels.unit_circle, `var(${Figure.PALETTE[2]})`],
+      [labels.eigenvectors, "var(--muted)"],
     ];
     for (const [label, swatch] of entries) {
       const entry = Object.assign(document.createElement("li"), { textContent: label });
@@ -73,22 +74,22 @@ class LinearMap extends Widget {
     figure.line(this.circle.map((point) => matrix.apply(point)), 2);
     figure.line([[0, 0], matrix.apply([1, 0])], 0);
     figure.line([[0, 0], matrix.apply([0, 1])], 1);
-    this.readout.textContent = LinearMap.describe(matrix.determinant, pairs);
+    this.readout.textContent = this.describe(matrix.determinant, pairs);
   }
 
   /** The line above the figure naming the matrix the student slides to. */
-  static goal({ a11, a12, a21, a22 }) {
+  goalText({ a11, a12, a21, a22 }) {
     const rows = [[a11, a12], [a21, a22]].map((row) => row.map((entry) => Slider.NUMBER.format(entry)).join(", "));
     const [top, bottom] = rows;
-    return `Slide until A = [[${top}], [${bottom}]]`;
+    return `${this.spec.labels.goal_prefix} A = [[${top}], [${bottom}]]`;
   }
 
   /** The determinant and the real eigenvalues, in symbols, as the readout under the figure shows them. */
-  static describe(determinant, pairs) {
+  describe(determinant, pairs) {
     // Rounding leaves a zero as a speck such as 1e-17, or as -0: both print as 0.
     const number = (value) => Slider.NUMBER.format(Math.abs(value) < Matrix2.TOLERANCE ? 0 : value);
     const values = [...new Set(pairs.map(({ value }) => number(value)))];
-    const eigenvalues = values.length ? `λ = ${values.join(", ")}` : "no real eigenvalue";
+    const eigenvalues = values.length ? `λ = ${values.join(", ")}` : this.spec.labels.no_real_eigenvalue;
     return `det A = ${number(determinant)} · ${eigenvalues}`;
   }
 }
