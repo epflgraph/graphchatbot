@@ -1,25 +1,10 @@
-import logging
 from functools import partial
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo
+from pydantic import BaseModel, BeforeValidator, Field
 
 from app.bots.course.hinting.hinting_bot import HintingCourseBot
-
-logger = logging.getLogger(__name__)
-
-
-def digits_or_none(value: object, info: ValidationInfo, length: int | None = None) -> Optional[str]:
-    """Keep `value` if it is all digits (exactly `length` of them, if given); otherwise return `None` and log it."""
-    if isinstance(value, int) and not isinstance(value, bool):
-        value = str(value)
-    if isinstance(value, str) and value.isdigit() and (length is None or len(value) == length):
-        return value
-    # Dropping widens the search; rejecting would fail it, and a failed search is never retried.
-    if value is not None:
-        logger.warning("Dropped the %s %r, which the search can't use", info.field_name, value)
-    return None
-
+from app.bots.course.utils import digits_or_none
 
 # A number the model writes into a search filter, kept only if it is all digits.
 FilterNumber = Annotated[Optional[str], BeforeValidator(digits_or_none)]

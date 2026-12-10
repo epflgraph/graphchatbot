@@ -1,0 +1,36 @@
+- Module 2.1
+  - 2.1.1.a Linear time-invariant filters
+  - 2.1.1.b Convolution
+  - 2.1.2.a The moving average filter
+  - 2.1.2.b The leaky integrator
+  - 2.1.3.a Filter classification in the time domain
+  - 2.1.3.b Filter stability
+  - 2.1.4.a The convolution theorem
+  - 2.1.4.b Examples of frequency response
+  - 2.1.5.b The ideal lowpass filter
+  - 2.1.5.c Ideal filters derived from the ideal lowpass filter
+  - 2.1.5.d Demodulation revisited
+  - Signal of the Day: Can one hear the shape of a room?
+- Module 2.2
+  - 2.2.1.a Impulse truncation (and the Gibbs phenomenon)
+  - 2.2.1.b The window method
+  - 2.2.1.c Frequency sampling
+  - 2.2.2.a The z-transform
+  - 2.2.2.b Region of convergence and stability
+  - 2.2.3 Intuitive IIR designs
+  - 2.2.4.a Filter specifications
+  - 2.2.4.b IIR design
+  - 2.2.4.c FIR design
+  - 2.2.4.d Fractional delay and Hilbert filter
+  - 2.2.5.a Implementation of digital filters
+  - 2.2.5.b Real-time processing
+  - Signal of the Day: Image resolution and space exploration
+- Module 2.3
+  - 2.3.1.a Random variables
+  - 2.3.1.b Stochastic processes
+  - 2.3.1.c Power spectral density
+  - 2.3.1.d Filtering random processes
+  - 2.3.2.a Optimal least squares
+  - 2.3.2.b LPC speech coding
+  - 2.3.2.c The LMS filter
+  - 2.3.2.d Echo cancellation

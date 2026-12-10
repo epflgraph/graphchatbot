@@ -5,6 +5,7 @@ from typing import Any
 
 from langgraph.runtime import Runtime
 
+from app.bots.artifacts.rich_response import is_video
 from app.bots.base import Bot
 from app.compilation.templates import render_prompt
 
@@ -57,6 +58,11 @@ class NumberedSources:
     def source(self, number: int) -> Source:
         """Source `number`."""
         return self.sources[number - 1]
+
+    @property
+    def video_numbers(self) -> tuple[int, ...]:
+        """The `source_number` of each source that can play in the reply as a video."""
+        return tuple(number for number, source in enumerate(self.sources, start=1) if is_video(source.url))
 
 
 # What a turn streams to the user: a status line, a cited source, or reply text.

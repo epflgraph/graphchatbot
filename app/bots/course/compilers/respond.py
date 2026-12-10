@@ -7,9 +7,10 @@ if TYPE_CHECKING:
 
 
 class GroundedResponseContext(ResponseContext):
-    """The conversation, plus the language to reply in; None when none could be read."""
+    """The conversation, the language to reply in (None when none could be read), and whether a retrieved video can play in the reply."""
 
     lang_code: str | None
+    has_playable_video: bool
 
 
 class GroundedResponseCompiler(ResponseCompiler):
@@ -27,8 +28,13 @@ class GroundedResponseCompiler(ResponseCompiler):
 
     @classmethod
     def context_fields(cls, bot: "RichResponseCourseBot", state: Mapping[str, Any]) -> dict[str, Any]:
-        messages = bot.retrieved_sources(state["messages"]).number_tool_results(state["messages"])
-        return super().context_fields(bot, state) | {"messages": tuple(messages), "lang_code": state.get("lang_code")}
+        sources = bot.retrieved_sources(state["messages"])
+        messages = sources.number_tool_results(state["messages"])
+        return super().context_fields(bot, state) | {
+            "messages": tuple(messages),
+            "lang_code": state.get("lang_code"),
+            "has_playable_video": bool(sources.video_numbers),
+        }
 
 
 class HintingResponseCompiler(GroundedResponseCompiler):

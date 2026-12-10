@@ -251,7 +251,7 @@ class RespondNode:
             lang_code=state.get("lang_code"),
             announce_status=lambda template: announce(template, runtime),
         )
-        videos = tuple(number for number, source in enumerate(sources.sources, start=1) if is_video(source.url))
+        videos = sources.video_numbers
         compiler = self._config.compiler
         response = await stream_structured_response(
             bot.model_for(compiler.config.model_choice),
