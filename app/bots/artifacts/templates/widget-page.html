@@ -39,7 +39,7 @@
   .controls { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; border: 0; }
   .slider { display: grid; grid-template-columns: minmax(2.5em, auto) 1fr 4.5em; align-items: center; gap: 10px; }
   .slider input { width: 100%; accent-color: var(--accent); }
-  .slider output { font-variant-numeric: tabular-nums; text-align: right; }
+  .slider input[type="number"] { font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
   .controls[data-layout="matrix"] { grid-template-columns: 1fr 1fr; column-gap: 24px; }
   .readout { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
   .goal { margin: 0 0 8px; color: var(--muted); font-variant-numeric: tabular-nums; }

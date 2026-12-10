@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
@@ -227,8 +227,8 @@ class MatrixBlock(WidgetBlock):
 
     # How far each entry's slider reaches either side of zero.
     MAX_ENTRY_VALUE: ClassVar[int] = 5
-    # The sliders' step: coarse enough for a mouse to land on 0 or 1 exactly.
-    ENTRY_STEP: ClassVar[float] = 0.1
+    ENTRY_DECIMALS: ClassVar[int] = 2
+    ENTRY_STEP: ClassVar[float] = 10**-ENTRY_DECIMALS
     # The range every entry's description states, from the sliders' own track.
     ENTRY_RANGE: ClassVar[str] = f"from -{MAX_ENTRY_VALUE} to {MAX_ENTRY_VALUE} in steps of {ENTRY_STEP}"
     LABELS = WidgetBlock.LABELS | {
@@ -283,9 +283,15 @@ class MatrixBlock(WidgetBlock):
             for name, entry in self.entries.items()
         )
 
+    @field_validator("a11", "a12", "a21", "a22")
+    @classmethod
+    def _round_to_step(cls, entry: float) -> float:
+        # The model may write an exact value such as √3/2, which the sliders hold at their nearest stop.
+        return round(entry, cls.ENTRY_DECIMALS)
+
     @model_validator(mode="after")
     def _sliders_can_show_the_entries(self) -> Self:
-        # Building a slider runs its own checks, which refuse an entry it can't stop at.
+        # Building a slider runs its own checks, which refuse an entry off its track.
         _ = self.sliders
         return self
 
