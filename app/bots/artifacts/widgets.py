@@ -175,7 +175,8 @@ class FunctionPlotBlock(WidgetBlock):
             "in Python arithmetic over x and the slider names: + - * /, ** for powers, the numbers pi and e, "
             f"the functions {', '.join(Expression.FUNCTIONS)}, and one partial sum as "
             "`sum(<term> for k in range(<start>, <stop>))`; for example `a * sin(b * x)` or "
-            "`sum(x**k / factorial(k) for k in range(n + 1))`."
+            "`sum(x**k / factorial(k) for k in range(n + 1))`. A vertical line such as x = 2 is not a function of x: "
+            "never draw one as a curve, and say it in the text instead."
         ),
     )
     prediction_question: PredictionQuestion
