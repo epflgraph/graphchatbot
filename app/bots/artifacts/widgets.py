@@ -309,13 +309,14 @@ class LinearMapBlock(Matrix2x2Block):
 
 
 class TargetLinearMapBlock(Matrix2x2Block):
-    """A linear map the student slides to, then works out: it opens at the identity matrix with
-    [[a11, a12], [a21, a22]] as the target, and draws the grid, the unit circle and the basis vectors of the matrix the
-    sliders stand at. Its determinant or real eigenvalues, as `unknown` says, stay hidden until the student types them
-    right, so the reply never states them, not even as an example; a matrix from the student's exercise is then fine:
-    they still do the computing. Show one when the student asks what a 2×2 matrix does to the plane, such as a shear,
-    a rotation, a projection or its eigenvalues. At most one per reply, and never with the matrix an exercise asks the
-    student to find as the target.
+    """An interactive figure of a linear map the student slides to, then works out: it opens at the identity matrix
+    with [[a11, a12], [a21, a22]] as the target, and draws the grid, the unit circle and the basis vectors of the
+    matrix the sliders stand at. Its determinant or real eigenvalues, as `unknown` says, stay hidden until the student
+    types them right, so the reply never states them, not even as an example; a matrix from the student's exercise is
+    then fine: they still do the computing. Show one whenever the student asks to see, draw or picture what a 2×2
+    matrix does to the plane, their exercise's matrix included, such as a shear, a rotation, a projection or its
+    eigenvalues: this figure is how you draw one. At most one per reply, and never with the matrix an exercise asks
+    the student to find as the target.
     """
 
     SCRIPTS = ("figure.js", "matrix.js", "prediction.js", "linear-map.js")
