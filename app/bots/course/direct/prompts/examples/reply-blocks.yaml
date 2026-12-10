@@ -2,8 +2,13 @@ examples:
 - slug: answer-with-video
   tags:
     situation: |-
+      {% if has_playable_video %}
       The student asks what Kepler's third law says. The search returned the week 3 lecture notes, which state it (`source_number` 1), a lecture video whose excerpt derives it with an example (`source_number` 4), and a second video that only mentions it in passing (`source_number` 5).
+      {%- else %}
+      The student asks what Kepler's third law says. The search returned the week 3 lecture notes, which state it (`source_number` 1), and a lecture video whose excerpt derives it with an example (`source_number` 4); no retrieved video can play in the reply.
+      {%- endif %}
     reply: |-
+      {% if has_playable_video %}
       {
         "video_numbers": [4],
         "blocks": [
@@ -12,6 +17,15 @@ examples:
           {"type": "video", "video_number": 4}
         ]
       }
+      {%- else %}
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [1, 4], "content": "**Kepler's third law** links the period \\(T\\) of an orbit to its semi-major axis \\(a\\): \\(T^2 / a^3\\) is the same for every planet of the Sun. Newton's gravity gives the constant, \\(T^2 = \\frac{4\\pi^2}{G M} a^3\\), where \\(M\\) is the mass of the Sun."},
+          {"type": "collapsible", "title": "Example: the year on Mars", "source_numbers": [4], "content": "Mars orbits at \\(a \\approx 1.52\\) AU. In years and astronomical units the law reads \\(T^2 = a^3\\), so \\(T = 1.52^{3/2} \\approx 1.87\\) years."}
+        ]
+      }
+      {%- endif %}
 - slug: proof-to-expand
   tags:
     situation: |-
@@ -27,14 +41,27 @@ examples:
 - slug: no-video-explains-it
   tags:
     situation: |-
+      {% if has_playable_video %}
       The student asks for a lecture video on Mendel's law of segregation. The search returned the lecture notes, which explain it (`source_number` 1), a video whose excerpt only mentions it (`source_number` 2), and a video whose excerpt explains independent assortment, a neighbouring topic (`source_number` 3).
+      {%- else %}
+      The student asks for a lecture video on Mendel's law of segregation. The search returned the lecture notes (`source_number` 1) and the lecture video "3.2 Mendel's first law", whose excerpt explains it (`source_number` 2); no retrieved video can play in the reply.
+      {%- endif %}
     reply: |-
+      {% if has_playable_video %}
       {
         "video_numbers": [],
         "blocks": [
           {"type": "text", "source_numbers": [1], "content": "None of the lecture videos I found explains the law of segregation: one only mentions it and the other covers independent assortment. The lecture notes explain it: each parent carries two copies of a gene and passes on one of them at random, so two \\(Aa\\) parents have \\(AA\\), \\(Aa\\) and \\(aa\\) children in the ratio 1:2:1."}
         ]
       }
+      {%- else %}
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [2, 1], "content": "The lecture video **3.2 Mendel's first law** explains it: each parent carries two copies of a gene and passes on one of them at random, so two \\(Aa\\) parents have \\(AA\\), \\(Aa\\) and \\(aa\\) children in the ratio 1:2:1."}
+        ]
+      }
+      {%- endif %}
 - slug: overview-from-several-documents
   tags:
     situation: |-
