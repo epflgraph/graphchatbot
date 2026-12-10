@@ -8,6 +8,10 @@ class LinearMap extends Widget {
   static MIN_REACH = 2;
   // Room left around the starting picture, as a share of it.
   static MARGIN = 1.25;
+  // The numbers the readout can show.
+  static NUMBERS = ["determinant", "eigenvalues"];
+  // What working out each unknown shows: the eigenvalues give the determinant too, as their product.
+  static REVEALS = { determinant: ["determinant"], eigenvalues: ["determinant", "eigenvalues"] };
 
   constructor(spec) {
     super(spec);
@@ -31,7 +35,7 @@ class LinearMap extends Widget {
       : null;
     // On a hinting bot the student works the target out first: until then the figure shows no number.
     this.prediction = this.target && spec.unknown ? this.predictionFor(spec.unknown, this.target) : null;
-    this.revealed = !this.prediction;
+    this.shown = new Set(this.prediction ? [] : LinearMap.NUMBERS);
     this.figure.onResize(() => this.draw());
   }
 
@@ -72,7 +76,7 @@ class LinearMap extends Widget {
       figure.path([matrix.apply([line, -reach]), matrix.apply([line, reach])], "--line");
       figure.path([matrix.apply([-reach, line]), matrix.apply([reach, line])], "--line");
     }
-    const pairs = this.revealed ? matrix.eigenpairs() : [];
+    const pairs = this.shown.has("eigenvalues") ? matrix.eigenpairs() : [];
     for (const { vector } of pairs) {
       const [across, up] = vector.map((part) => part * 2 * reach);
       figure.path([[-across, -up], [across, up]], "--muted", 1.5, true);
@@ -80,15 +84,15 @@ class LinearMap extends Widget {
     figure.line(this.circle.map((point) => matrix.apply(point)), 2);
     figure.line([[0, 0], matrix.apply([1, 0])], 0);
     figure.line([[0, 0], matrix.apply([0, 1])], 1);
-    this.readout.textContent = this.revealed ? this.describe(matrix.determinant, pairs) : "";
-    if (this.eigenvectorsEntry) this.eigenvectorsEntry.hidden = !this.revealed;
+    this.readout.textContent = this.describe(matrix.determinant, pairs);
+    if (this.eigenvectorsEntry) this.eigenvectorsEntry.hidden = !this.shown.has("eigenvalues");
   }
 
   /** What the student works out about the `target` before any number shows: its determinant or its eigenvalues. */
   predictionFor(unknown, target) {
     const { labels } = this.spec;
     const onRight = () => {
-      this.revealed = true;
+      this.shown = new Set(LinearMap.REVEALS[unknown]);
       this.draw();
     };
     if (unknown === "determinant") {
@@ -113,13 +117,16 @@ class LinearMap extends Widget {
     return `${this.spec.labels.goal_prefix} A = [[${top}], [${bottom}]]`;
   }
 
-  /** The determinant and the real eigenvalues, in symbols, as the readout under the figure shows them. */
+  /** The numbers shown so far, the determinant then the real eigenvalues, as the readout under the figure has them. */
   describe(determinant, pairs) {
     // Rounding leaves a zero as a speck such as 1e-17, or as -0: both print as 0.
     const number = (value) => Slider.NUMBER.format(Math.abs(value) < Matrix2.TOLERANCE ? 0 : value);
     const values = [...new Set(pairs.map(({ value }) => number(value)))];
-    const eigenvalues = values.length ? `λ = ${values.join(", ")}` : this.spec.labels.no_real_eigenvalue;
-    return `det A = ${number(determinant)} · ${eigenvalues}`;
+    const parts = {
+      determinant: `det A = ${number(determinant)}`,
+      eigenvalues: values.length ? `λ = ${values.join(", ")}` : this.spec.labels.no_real_eigenvalue,
+    };
+    return LinearMap.NUMBERS.filter((name) => this.shown.has(name)).map((name) => parts[name]).join(" · ");
   }
 }
 
