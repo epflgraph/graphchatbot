@@ -45,6 +45,8 @@ class RespondNodeConfig(BaseModel):
     # Collects the sources in the tool results among the messages it is given. The bot passes it in,
     # since only the bot knows the shape its search tool returns.
     retrieved_sources: Callable[[list[BaseMessage]], NumberedSources]
+    # The reply's language when the turn's is unknown.
+    fallback_lang_code: str
 
     @model_validator(mode="after")
     def _validate_response_schema_types(self) -> Self:
@@ -74,7 +76,7 @@ class StreamedReply:
         sources: NumberedSources,
         stream_writer: Callable[[TurnEvent], None],
         *,
-        lang_code: str | None,
+        lang_code: str,
         announce_status: Callable[[str], None],
     ):
         self._schema = schema
@@ -209,7 +211,7 @@ class StreamedReply:
                 logger.warning("Dropped a %s block: the reply already shows a widget", block.type)
                 return None
             self._num_widgets += 1
-            return block.model_copy(update={"lang_code": self._lang_code}) if self._lang_code else block
+            return block.model_copy(update={"lang_code": self._lang_code})
         return block
 
     def _write_block(self, text: str) -> bool:
@@ -244,11 +246,12 @@ class RespondNode:
 
         schema = self._config.response_schema
         sources = self._config.retrieved_sources(state["messages"])
+        lang_code = state.get("lang_code") or self._config.fallback_lang_code
         reply = StreamedReply(
             schema,
             sources,
             runtime.stream_writer,
-            lang_code=state.get("lang_code"),
+            lang_code=lang_code,
             announce_status=lambda template: announce(template, runtime),
         )
         videos = tuple(number for number, source in enumerate(sources.sources, start=1) if is_video(source.url))
@@ -264,7 +267,7 @@ class RespondNode:
             reply.end(response)
         # A call cut off midway can't take back what is out, so the apology follows it.
         if response is None or not reply.text:
-            await reply.write_paragraph(no_answer(bot.prompt_search_path, state.get("lang_code")))
+            await reply.write_paragraph(no_answer(bot.prompt_search_path, lang_code))
         return Command(goto=END, update={"messages": [AIMessage(content=reply.text)]})
 
 

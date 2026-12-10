@@ -68,9 +68,3 @@ examples:
     last_student_turn: Hello, I have a question — ¿por qué la lista se copia entera?
     lang_code: und
     why: Genuinely split, with no prior turns to settle which language the student writes in.
-- slug: no-language-with-no-context
-  tags:
-    prior_turns: (none)
-    last_student_turn: f(x) = x^2 - 4x + 3
-    lang_code: zxx
-    why: A formula carries no language, and there are no prior turns to fall back on.
