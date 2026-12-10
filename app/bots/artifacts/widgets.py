@@ -220,13 +220,11 @@ class FunctionPlotBlock(WidgetBlock):
         return tuple(start | {self.VARIABLE: self.x_min + sample * step} for sample in range(self.SAMPLES))
 
 
-class LinearMapBlock(WidgetBlock):
-    """The matrix [[a11, a12], [a21, a22]] acting on a grid and the unit circle, with its determinant and real
-    eigenvectors, for the student to edit; at most one per reply, with a matrix of your own and never one from an
-    exercise the student is solving.
+class MatrixBlock(WidgetBlock):
+    """A 2×2 matrix acting on the plane, one slider per entry; each subclass declares its own fields after the entries,
+    and `prediction_question` last.
     """
 
-    SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
     # How far each entry's slider reaches either side of zero.
     MAX_ENTRY_VALUE: ClassVar[int] = 5
     # The sliders' step: coarse enough for a mouse to land on 0 or 1 exactly.
@@ -270,7 +268,6 @@ class LinearMapBlock(WidgetBlock):
     a12: Finite = Field(..., description=f"The top-right entry, {ENTRY_RANGE}.")
     a21: Finite = Field(..., description=f"The bottom-left entry, {ENTRY_RANGE}.")
     a22: Finite = Field(..., description=f"The bottom-right entry, {ENTRY_RANGE}.")
-    prediction_question: PredictionQuestion
 
     @property
     def entries(self) -> dict[str, float]:
@@ -293,7 +290,18 @@ class LinearMapBlock(WidgetBlock):
         return self
 
 
-class TargetLinearMapBlock(LinearMapBlock):
+class LinearMapBlock(MatrixBlock):
+    """The matrix [[a11, a12], [a21, a22]] acting on a grid and the unit circle, with its determinant and real
+    eigenvectors, for the student to edit; at most one per reply, with a matrix of your own and never one from an
+    exercise the student is solving.
+    """
+
+    SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
+
+    prediction_question: PredictionQuestion
+
+
+class TargetLinearMapBlock(MatrixBlock):
     """A linear map the student slides to: it opens at the identity matrix, with [[a11, a12], [a21, a22]] as the
     target, and shows the grid, the unit circle, the determinant, real eigenvalues and eigenvectors of the matrix the
     sliders stand at. Show one when the student asks what a 2×2 matrix does to the plane, such as a shear, a rotation,
@@ -301,8 +309,11 @@ class TargetLinearMapBlock(LinearMapBlock):
     the matrix an exercise asks the student to find as the target.
     """
 
+    SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
     # Where the sliders open; the model's entries become the target.
     IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
+
+    prediction_question: PredictionQuestion
 
     @computed_field
     @property
