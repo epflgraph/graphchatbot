@@ -21,6 +21,7 @@ from app.bots.nodes.detect_language import make_detect_language_node
 from app.bots.nodes.model import make_model_node
 from app.bots.nodes.respond import make_respond_node
 from app.bots.nodes.tools import make_tools_node
+from app.bots.transcript import summarize_embeds
 from app.compilation.templates import render_prompt
 from app.interfaces.graphai import RAGResult, graphai
 
@@ -221,6 +222,9 @@ class RichResponseCourseBot(CourseBot):
     # The respond node writes its reply to the stream itself, block by block.
     # Listing it here would send the reply a second time.
     model_nodes = ()
+
+    # Each video or widget a past reply showed reaches every call as its one-line description, not the whole page.
+    message_callbacks = (summarize_embeds,)
 
     def prompt_context(self) -> dict:
         return super().prompt_context() | {

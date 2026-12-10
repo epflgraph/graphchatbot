@@ -11,7 +11,6 @@ from app.bots.explique.models import RejectedResponse
 from app.bots.explique.response_evaluator import EvaluatorContext, ResolutionAction, ResponseEvaluator
 from app.bots.explique.state import ExpliqueBotState
 from app.bots.transcript import all_assistant_turns
-from app.compilation.base import MessageCompiler
 from app.logging_config import truncate
 
 logger = logging.getLogger(__name__)
@@ -25,10 +24,10 @@ def _deliver(state: ExpliqueBotState, stream_writer: Callable[[str], None]) -> C
     return Command(goto=END, update={"messages": [AIMessage(content=state["candidate_response"])]})
 
 
-def make_evaluate_response_node(on_retry: str, compiler: type[MessageCompiler]):
+def make_evaluate_response_node(on_retry: str):
     """Checks this turn's candidate response and either delivers it or sends it back to `on_retry`.
 
-    Reads the conversation through `compiler`, so the evaluator judges repetition
+    Reads the conversation through the bot's `message_callbacks`, so the evaluator judges repetition
     against the same turns the responder was given.
     """
 
@@ -36,7 +35,7 @@ def make_evaluate_response_node(on_retry: str, compiler: type[MessageCompiler]):
         candidate_response = state["candidate_response"]
         rejected_responses = state.get("rejected_responses", ())
 
-        dialog = compiler.apply_callbacks(state)["messages"]
+        dialog = runtime.context.apply_callbacks(state)["messages"]
         context = EvaluatorContext(prior_turns=all_assistant_turns(dialog))
         evaluation = ResponseEvaluator.evaluate(candidate_response, context)
 

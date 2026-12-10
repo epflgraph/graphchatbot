@@ -50,18 +50,12 @@ examples:
   tags:
     prior_turns: |-
       ----HUMAN----
-      Nie rozumiem, dlaczego ten wskaźnik jest pusty.
+      Non capisco perché questo puntatore è vuoto.
       ----AI----
       Fair — what does the constructor assign to it before the first call?
     last_student_turn: "1"
-    lang_code: pl
-    why: The tutor slipped into English. Only the student's own turns count, and those are Polish.
-- slug: transliteration
-  tags:
-    prior_turns: (none)
-    last_student_turn: nomizw oti to heap einai plires dentro
-    lang_code: el
-    why: Greek written in Latin characters is still Greek.
+    lang_code: it
+    why: The tutor slipped into English. Only the student's own turns count, and those are Italian.
 - slug: unsupported-language
   tags:
     prior_turns: (none)

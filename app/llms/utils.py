@@ -9,6 +9,7 @@ from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.runnables import Runnable
 from langgraph.constants import TAG_NOSTREAM
 from openai import AuthenticationError, PermissionDeniedError
+from openai.lib._parsing import type_to_response_format_param
 from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
@@ -216,7 +217,10 @@ async def stream_structured_response(
 
     Nothing is checked against `output_schema` here: the caller checks each part once it is complete.
     """
-    streamed_model = (model.bind(response_format=output_schema) | JsonOutputParser()).with_config(tags=[TAG_NOSTREAM])
+    # The format the SDK would send for `output_schema`, as data: given the class, the SDK also validates the finished
+    # reply as a whole, and a single part that fails its checks would fail the call.
+    response_format = type_to_response_format_param(output_schema)
+    streamed_model = (model.bind(response_format=response_format) | JsonOutputParser()).with_config(tags=[TAG_NOSTREAM])
     loop = asyncio.get_running_loop()
     deadline = loop.time() + STREAM_TOTAL_TIMEOUT
     reply = None

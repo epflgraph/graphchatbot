@@ -27,7 +27,7 @@ app/
 │   ├── compilers/       # Shared message compilers (classify, respond, detect_language)
 │   ├── prompts/         # Shared prompt templates and macros
 │   ├── nodes/           # Reusable LangGraph nodes (classify, model, tools, respond, transcribe_image, detect_language)
-│   ├── artifacts/       # Bot responses rendered from templates: rich-response blocks (Markdown) and HTML pages
+│   ├── artifacts/       # Bot responses rendered from templates: rich-response blocks (Markdown), HTML pages, and the scripts widgets run
 │   ├── cache/           # Shared on-disk caches (e.g. image transcriptions, topic points)
 │   ├── admin/           # AdminBot + concrete admin bots
 │   ├── course/          # CourseBot + pedagogical variants
@@ -115,7 +115,7 @@ client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
 client.chat.completions.create(model="MY-BOT-NAME", messages=[{"role": "user", "content": "Hi"}])
 ```
 
-The `X-OpenWebUI-User-Id` and `X-OpenWebUI-User-Email` headers, when forwarded, become `BotState.requester`. A streamed reply can also carry status events: chunks with an `event` object, which Open WebUI shows as a line above the reply. Hinting and direct course bots also send `source` events: the documents a reply cites or whose video it shows, which Open WebUI shows as citation chips under it. Their replies may also hold a lecture video, written in the text as an Open WebUI tool-call tag whose embed plays in place.
+The `X-OpenWebUI-User-Id` and `X-OpenWebUI-User-Email` headers, when forwarded, become `BotState.requester`. A streamed reply can also carry status events: chunks with an `event` object, which Open WebUI shows as a line above the reply. Hinting and direct course bots also send `source` events: the documents a reply cites or whose video it shows, which Open WebUI shows as citation chips under it. Their replies may also hold a lecture video, MATH-101e's an interactive function plot and MATH-111e's an interactive linear map, each written in the text as an Open WebUI tool-call tag whose embed runs in place.
 ## Testing a Bot
 
 ```python

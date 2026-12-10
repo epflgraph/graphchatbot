@@ -2,9 +2,8 @@ from typing import Any, Mapping
 
 from app.bots.base import Bot
 from app.bots.compilers.grounded import GroundedDialogContext
-from app.bots.explique.compilers.base import ExpliqueCompiler
 from app.bots.explique.grade.transcript import graded_sources, graded_turns
-from app.compilation.base import PromptContext, Task
+from app.compilation.base import MessageCompiler, PromptContext, Task
 from app.compilation.dialog import DialogTextContext
 
 
@@ -33,7 +32,7 @@ class GradeGroundedDialogContext(GroundedDialogContext, GradeContext):
     """The conversation quoted in with its sources, plus what every grade call carries."""
 
 
-class GradeCompiler(ExpliqueCompiler):
+class GradeCompiler(MessageCompiler):
     """Base for the grade flavour's compilers: every call knows which topic the session is on."""
 
     @classmethod

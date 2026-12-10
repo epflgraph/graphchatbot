@@ -1,8 +1,65 @@
+from dataclasses import dataclass
+from html.parser import HTMLParser
 from typing import Iterator
 
 from langchain_core.messages import BaseMessage
 
 from app.llms.utils import flatten_content, stringify_messages
+
+
+@dataclass(frozen=True)
+class EmbedTag:
+    """One Open WebUI tool-call tag in a text: the indices of its opening and closing lines, and the one-line
+    description its `result` attribute holds."""
+
+    opening_idx: int
+    closing_idx: int
+    description: str
+
+
+class EmbedTagParser(HTMLParser):
+    """The tool-call tags in a markdown text.
+
+    Each line is parsed afresh unless a tag is open, so a stray `<` in the text never hides one.
+    """
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.tags: list[EmbedTag] = []
+        self._open_tag: tuple[int, str] | None = None
+        for line_idx, line in enumerate(text.split("\n")):
+            self._line_idx = line_idx
+            if self._open_tag is None:
+                self.reset()
+            self.feed(line + "\n")
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        # The parser restarted at this line, so position (1, 0) means the tag is the first thing on it.
+        opens_its_line = self.getpos() == (1, 0)
+        if tag == "details" and attributes.get("type") == "tool_calls" and opens_its_line and self._open_tag is None:
+            self._open_tag = (self._line_idx, attributes.get("result") or "")
+
+    def handle_endtag(self, tag):
+        if tag == "details" and self._open_tag is not None:
+            opening_idx, description = self._open_tag
+            self.tags.append(EmbedTag(opening_idx, self._line_idx, description))
+            self._open_tag = None
+
+
+def summarize_embeds(message: BaseMessage) -> BaseMessage:
+    """Swaps each tool-call tag in an assistant turn for its one-line description."""
+    if message.type != "ai" or not isinstance(message.content, str):
+        return message
+    tags = EmbedTagParser(message.content).tags
+    if not tags:
+        return message
+    lines = message.content.split("\n")
+    # From the last tag back, so each swap leaves the line numbers of the tags before it as they were.
+    for tag in reversed(tags):
+        lines[tag.opening_idx : tag.closing_idx + 1] = [tag.description]
+    return message.model_copy(update={"content": "\n".join(lines)})
 
 
 def keep_dialog_roles(message: BaseMessage) -> BaseMessage | None:

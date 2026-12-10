@@ -1,35 +1,13 @@
-from app.bots.compilers.grounded import GroundedDialogCompiler
-from app.bots.explique.quiz_page import summarize_quiz
-from app.bots.transcript import keep_dialog_roles
-from app.compilation.base import MessageCompiler, Task
-from app.compilation.dialog import DialogTextCompiler, DialogTurnsCompiler
-from app.llms.utils import flatten_message
+from app.compilation.base import Task
 
 
 class ExpliqueTask(Task):
-    """The tasks both explique flavours run, each one with its own compiler."""
+    """The tasks both explique flavours run besides detect-language, each one with its own compiler."""
 
     TRANSCRIBE_IMAGE = "transcribe-image"
-    DETECT_LANGUAGE = "detect-language"
     CLASSIFY = "classify"
     RETRIEVE = "retrieve"
     EVALUATE = "evaluate"
     PLAN_CHALLENGE = "plan-challenge"
     SUMMARIZE = "summarize"
     RESPOND = "respond"
-
-
-class ExpliqueCompiler(MessageCompiler):
-    message_callbacks = (keep_dialog_roles, summarize_quiz, flatten_message)
-
-
-class ExpliqueTextCompiler(ExpliqueCompiler, DialogTextCompiler):
-    """The conversation quoted into the prompt."""
-
-
-class ExpliqueTurnsCompiler(ExpliqueCompiler, DialogTurnsCompiler):
-    """The conversation trailing the prompt as real turns."""
-
-
-class ExpliqueGroundedCompiler(ExpliqueCompiler, GroundedDialogCompiler):
-    """The conversation that also includes retrieval results."""

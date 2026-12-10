@@ -9,7 +9,6 @@ from app.bots.base import Bot
 from app.bots.cache import topic_points as cache
 from app.bots.cache.file_cache import CacheKey
 from app.bots.cache.llm_call_cache_key import make_cache_key
-from app.bots.explique.compilers.base import ExpliqueCompiler
 from app.bots.explique.grade.compilers.topic_points import (
     GradeExtractPointsCompiler,
     GradeSourcedTopicPointsCompiler,
@@ -19,6 +18,7 @@ from app.bots.explique.grade.models import ExtractedPoints, PointsProvenance, To
 from app.bots.explique.grade.topic_lock import TopicLock
 from app.bots.explique.grade.topic_retrieval import fetch_topic_material
 from app.bots.explique.grade.topics import Topic
+from app.compilation.base import MessageCompiler
 from app.compilation.invoke import structured_call
 from app.logging_config import truncate
 from app.utils import collapse_whitespace
@@ -195,7 +195,7 @@ def _cached_sourced_as_unsourced(bot: Bot, topic: Topic) -> tuple[str, ...] | No
     return _cached_points(topic, key) if provenance and provenance.sourced else None
 
 
-def _cache_key(bot: Bot, compiler: type[ExpliqueCompiler], call_state: Mapping[str, Any]) -> CacheKey:
+def _cache_key(bot: Bot, compiler: type[MessageCompiler], call_state: Mapping[str, Any]) -> CacheKey:
     """SHA-256 of the whole call that produced the points: prompt, material, and model.
 
     Not the inputs alone — a topic would then keep a standard derived under rules or a

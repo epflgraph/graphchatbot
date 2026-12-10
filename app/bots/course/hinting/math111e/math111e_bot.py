@@ -2,7 +2,9 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from app.bots.course.hinting.hinting_bot import HintingCourseBot
+from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
+from app.bots.artifacts.widgets import TargetLinearMapBlock
+from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 
 class TheoryFilters(BaseModel):
@@ -61,8 +63,15 @@ class ToolInput(BaseModel):
     )
 
 
+class MATH111eResponse(HintingResponse):
+    """A hinting reply that can also show a linear map the student slides to."""
+
+    blocks: tuple[TextBlock | HintBlock | VideoBlock | TargetLinearMapBlock, ...]
+
+
 class MATH111eBot(HintingCourseBot):
     name = "MATH-111e"
     index = "course_math111e"
     groups = []
     tool_input_schema = ToolInput
+    response_schema = MATH111eResponse
