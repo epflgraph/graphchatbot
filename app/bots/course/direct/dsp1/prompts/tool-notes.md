@@ -1,5 +1,5 @@
 DSP1 usage notes (strategy):
-- For a named exercise or question, leave query="" and pass type "practice" with its number only: no subtype, no week.
+- For a named exercise or question, leave query="" and pass type "practice" with its number only: no subtype, no week. A lettered part is searched as its whole exercise: "exercise 7b" is number "7".
 - "Homework" means two things. The practice homework has exercises 1 to 13, numbered plainly. The homework of each module and the final exam have dotted numbers, module then question, and the final exam counts as module 1.5.
 - There are no past exams: the final exam is searched as practice, and it has no week.
 - For a module, or its homework, with no question named, pass week, the module's second number ("module 1.3" → 3), and subtype "quiz" for the homework.
