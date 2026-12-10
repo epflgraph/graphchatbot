@@ -33,10 +33,15 @@ class Widget {
     this.frame.followHeight();
   }
 
-  /** What the ask button puts in the chat box: the title, then where each slider stands. */
+  /** What the ask button puts in the chat box: the title, then the widget's state. */
   question() {
-    const state = this.sliders.map((slider) => `${slider.name} = ${Slider.NUMBER.format(slider.value)}`).join(", ");
-    return state ? `${this.spec.title} (${state}): ` : `${this.spec.title}: `;
+    const details = this.details();
+    return details.length ? `${this.spec.title} (${details.join(", ")}): ` : `${this.spec.title}: `;
+  }
+
+  /** The widget's state for the ask button: where each slider stands. */
+  details() {
+    return this.sliders.map((slider) => `${slider.name} = ${Slider.NUMBER.format(slider.value)}`);
   }
 
   /** What the widget draws on. */

@@ -46,6 +46,11 @@
   .widget button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
   .widget button:hover { border-color: var(--accent); }
   .ask { margin: 12px 0 0; }
+  .prediction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+  .prediction input[type="text"] { width: 5em; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  .prediction label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+  .feedback { margin: 6px 0 0; color: var(--muted); }
+  .feedback.right { color: var(--curve-3); }
 </style>
 </head>
 <body>

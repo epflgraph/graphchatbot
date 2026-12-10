@@ -302,17 +302,64 @@ class LinearMapBlock(MatrixBlock):
 
 
 class TargetLinearMapBlock(MatrixBlock):
-    """A linear map the student slides to: it opens at the identity matrix, with [[a11, a12], [a21, a22]] as the
-    target, and shows the grid, the unit circle, the determinant, real eigenvalues and eigenvectors of the matrix the
-    sliders stand at. Show one when the student asks what a 2×2 matrix does to the plane, such as a shear, a rotation,
-    a projection or its eigenvectors, so they find the answer by sliding to it. At most one per reply, and never with
-    the matrix an exercise asks the student to find as the target.
+    """A linear map the student slides to, then works out: it opens at the identity matrix with
+    [[a11, a12], [a21, a22]] as the target, and draws the grid, the unit circle and the basis vectors of the matrix the
+    sliders stand at. Its determinant or real eigenvalues, as `unknown` says, stay hidden until the student types them
+    right, so a matrix from the student's exercise is fine: they still do the computing. Show one when the student asks
+    what a 2×2 matrix does to the plane, such as a shear, a rotation, a projection or its eigenvalues. At most one per
+    reply, and never with the matrix an exercise asks the student to find as the target.
     """
 
-    SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
+    SCRIPTS = ("figure.js", "matrix.js", "prediction.js", "linear-map.js")
     # Where the sliders open; the model's entries become the target.
     IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
+    LABELS = MatrixBlock.LABELS | {
+        "determinant_prompt": {
+            "en": "What is det A?",
+            "fr": "Que vaut det A ?",
+            "de": "Wie groß ist det A?",
+            "gsw": "Wie gross ist det A?",
+            "it": "Quanto vale det A?",
+        },
+        "eigenvalues_prompt": {
+            "en": "What are the real eigenvalues of A?",
+            "fr": "Quelles sont les valeurs propres réelles de A ?",
+            "de": "Welche reellen Eigenwerte hat A?",
+            "gsw": "Welche reellen Eigenwerte hat A?",
+            "it": "Quali sono gli autovalori reali di A?",
+        },
+        "check": {"en": "Check", "fr": "Vérifier", "de": "Prüfen", "gsw": "Prüfen", "it": "Verifica"},
+        "determinant_nudge": {
+            "en": "Not quite: look at the area of the parallelogram Ae₁ and Ae₂ span.",
+            "fr": "Pas tout à fait : regarde l'aire du parallélogramme formé par Ae₁ et Ae₂.",
+            "de": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
+            "gsw": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
+            "it": "Non ancora: guarda l'area del parallelogramma formato da Ae₁ e Ae₂.",
+        },
+        "eigenvalues_nudge": {
+            "en": "Not quite: look for the directions A only stretches.",
+            "fr": "Pas tout à fait : cherche les directions que A ne fait qu'étirer.",
+            "de": "Noch nicht: Such die Richtungen, die A nur streckt.",
+            "gsw": "Noch nicht: Such die Richtungen, die A nur streckt.",
+            "it": "Non ancora: cerca le direzioni che A si limita ad allungare.",
+        },
+        "correct": {"en": "Right!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
+        "my_answer": {
+            "en": "my answer:",
+            "fr": "ma réponse :",
+            "de": "meine Antwort:",
+            "gsw": "meine Antwort:",
+            "it": "la mia risposta:",
+        },
+    }
 
+    unknown: Literal["determinant", "eigenvalues"] = Field(
+        ...,
+        description=(
+            "What the student works out about the target and types before the figure shows any number: its "
+            "determinant, or its real eigenvalues when the student is working on eigenvalues."
+        ),
+    )
     prediction_question: PredictionQuestion
 
     @computed_field

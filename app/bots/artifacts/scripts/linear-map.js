@@ -29,6 +29,9 @@ class LinearMap extends Widget {
     this.goal = this.target
       ? Object.assign(document.createElement("p"), { className: "goal", textContent: this.goalText(this.target) })
       : null;
+    // On a hinting bot the student works the target out first: until then the figure shows no number.
+    this.prediction = this.target && spec.unknown ? this.predictionFor(spec.unknown, this.target) : null;
+    this.revealed = !this.prediction;
     this.figure.onResize(() => this.draw());
   }
 
@@ -46,14 +49,17 @@ class LinearMap extends Widget {
       [labels.unit_circle, `var(${Figure.PALETTE[2]})`],
       [labels.eigenvectors, "var(--muted)"],
     ];
-    for (const [label, swatch] of entries) {
+    const items = entries.map(([label, swatch]) => {
       const entry = Object.assign(document.createElement("li"), { textContent: label });
       entry.style.setProperty("--swatch", swatch);
-      legend.append(entry);
-    }
+      return entry;
+    });
+    legend.append(...items);
+    this.eigenvectorsEntry = items.at(-1);
     const stage = document.createElement("div");
     if (this.goal) stage.append(this.goal);
     stage.append(this.figure.canvas, legend, this.readout);
+    if (this.prediction) stage.append(this.prediction.element);
     return stage;
   }
 
@@ -66,7 +72,7 @@ class LinearMap extends Widget {
       figure.path([matrix.apply([line, -reach]), matrix.apply([line, reach])], "--line");
       figure.path([matrix.apply([-reach, line]), matrix.apply([reach, line])], "--line");
     }
-    const pairs = matrix.eigenpairs();
+    const pairs = this.revealed ? matrix.eigenpairs() : [];
     for (const { vector } of pairs) {
       const [across, up] = vector.map((part) => part * 2 * reach);
       figure.path([[-across, -up], [across, up]], "--muted", 1.5, true);
@@ -74,7 +80,30 @@ class LinearMap extends Widget {
     figure.line(this.circle.map((point) => matrix.apply(point)), 2);
     figure.line([[0, 0], matrix.apply([1, 0])], 0);
     figure.line([[0, 0], matrix.apply([0, 1])], 1);
-    this.readout.textContent = this.describe(matrix.determinant, pairs);
+    this.readout.textContent = this.revealed ? this.describe(matrix.determinant, pairs) : "";
+    if (this.eigenvectorsEntry) this.eigenvectorsEntry.hidden = !this.revealed;
+  }
+
+  /** What the student works out about the `target` before any number shows: its determinant or its eigenvalues. */
+  predictionFor(unknown, target) {
+    const { labels } = this.spec;
+    const onRight = () => {
+      this.revealed = true;
+      this.draw();
+    };
+    if (unknown === "determinant") {
+      const [prompt, nudge, answer] = [labels.determinant_prompt, labels.determinant_nudge, [target.determinant]];
+      return new Prediction({ labels, prompt, nudge, symbol: "det A", fields: 1, none: null, answer, onRight });
+    }
+    const answer = [...new Set(target.eigenpairs().map(({ value }) => value))];
+    const [prompt, nudge, none] = [labels.eigenvalues_prompt, labels.eigenvalues_nudge, labels.no_real_eigenvalue];
+    return new Prediction({ labels, prompt, nudge, symbol: "λ", fields: 2, none, answer, onRight });
+  }
+
+  /** The slider states, then the student's last answer, if any, for the ask button. */
+  details() {
+    const attempt = this.prediction && this.prediction.attempt;
+    return attempt ? [...super.details(), `${this.spec.labels.my_answer} ${attempt}`] : super.details();
   }
 
   /** The line above the figure naming the matrix the student slides to. */
