@@ -21,7 +21,7 @@ class LinearMap extends Widget {
       return [Math.cos(angle), Math.sin(angle)];
     });
     // When the sliders open away from the model's matrix, that matrix is the goal the student slides to.
-    const entries = new Matrix2(...this.sliders.map((slider) => spec[slider.name]));
+    const entries = new Matrix2x2(...this.sliders.map((slider) => spec[slider.name]));
     this.target = spec.sliders.every((slider) => slider.default === spec[slider.name]) ? null : entries;
     // The window stays put as the student edits, so a growing or shrinking picture reads as one; it fits the target.
     const shown = this.target ? [this.matrix, this.target] : [this.matrix];
@@ -41,7 +41,7 @@ class LinearMap extends Widget {
 
   /** The matrix as the sliders now stand, entries in the order a11, a12, a21, a22. */
   get matrix() {
-    return new Matrix2(...this.sliders.map((slider) => slider.value));
+    return new Matrix2x2(...this.sliders.map((slider) => slider.value));
   }
 
   stage() {
@@ -120,7 +120,7 @@ class LinearMap extends Widget {
   /** The numbers shown so far, the determinant then the real eigenvalues, as the readout under the figure has them. */
   describe(determinant, pairs) {
     // Rounding leaves a zero as a speck such as 1e-17, or as -0: both print as 0.
-    const number = (value) => Slider.NUMBER.format(Math.abs(value) < Matrix2.TOLERANCE ? 0 : value);
+    const number = (value) => Slider.NUMBER.format(Math.abs(value) < Matrix2x2.TOLERANCE ? 0 : value);
     const values = [...new Set(pairs.map(({ value }) => number(value)))];
     const parts = {
       determinant: `det A = ${number(determinant)}`,

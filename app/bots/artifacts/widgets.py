@@ -220,7 +220,7 @@ class FunctionPlotBlock(WidgetBlock):
         return tuple(start | {self.VARIABLE: self.x_min + sample * step} for sample in range(self.SAMPLES))
 
 
-class MatrixBlock(WidgetBlock):
+class Matrix2x2Block(WidgetBlock):
     """A 2×2 matrix acting on the plane, one slider per entry; each subclass declares its own fields after the entries,
     and `prediction_question` last.
     """
@@ -296,7 +296,7 @@ class MatrixBlock(WidgetBlock):
         return self
 
 
-class LinearMapBlock(MatrixBlock):
+class LinearMapBlock(Matrix2x2Block):
     """The matrix [[a11, a12], [a21, a22]] acting on a grid and the unit circle, with its determinant and real
     eigenvectors, for the student to edit; at most one per reply, with a matrix of your own and never one from an
     exercise the student is solving.
@@ -307,7 +307,7 @@ class LinearMapBlock(MatrixBlock):
     prediction_question: PredictionQuestion
 
 
-class TargetLinearMapBlock(MatrixBlock):
+class TargetLinearMapBlock(Matrix2x2Block):
     """A linear map the student slides to, then works out: it opens at the identity matrix with
     [[a11, a12], [a21, a22]] as the target, and draws the grid, the unit circle and the basis vectors of the matrix the
     sliders stand at. Its determinant or real eigenvalues, as `unknown` says, stay hidden until the student types them
@@ -320,7 +320,7 @@ class TargetLinearMapBlock(MatrixBlock):
     SCRIPTS = ("figure.js", "matrix.js", "prediction.js", "linear-map.js")
     # Where the sliders open; the model's entries become the target.
     IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
-    LABELS = MatrixBlock.LABELS | {
+    LABELS = Matrix2x2Block.LABELS | {
         "determinant_prompt": {
             "en": "What is det A?",
             "fr": "Que vaut det A ?",

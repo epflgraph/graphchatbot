@@ -1,5 +1,5 @@
 /** The matrix [[a11, a12], [a21, a22]], acting on points of the plane. */
-class Matrix2 {
+class Matrix2x2 {
   // How near zero a number may be and still count as zero, against rounding.
   static TOLERANCE = 1e-9;
 
@@ -23,15 +23,15 @@ class Matrix2 {
   /** Its real eigenvalues, largest first, each with a unit eigenvector; none when they are complex. */
   eigenpairs() {
     const discriminant = this.trace ** 2 - 4 * this.determinant;
-    if (discriminant < -Matrix2.TOLERANCE) return [];
+    if (discriminant < -Matrix2x2.TOLERANCE) return [];
     const spread = Math.sqrt(Math.max(discriminant, 0)) / 2;
     const middle = this.trace / 2;
     // Tested before the square root, which would grow rounding noise of 1e-15 into a spread of 1e-8.
-    if (discriminant > Matrix2.TOLERANCE) {
+    if (discriminant > Matrix2x2.TOLERANCE) {
       return [middle + spread, middle - spread].map((value) => ({ value, vector: this.eigenvector(value) }));
     }
     // A repeated eigenvalue: the matrix scales every direction alike, or keeps only one.
-    const scalesEveryDirection = [this.a12, this.a21, this.a11 - this.a22].every((entry) => Math.abs(entry) <= Matrix2.TOLERANCE);
+    const scalesEveryDirection = [this.a12, this.a21, this.a11 - this.a22].every((entry) => Math.abs(entry) <= Matrix2x2.TOLERANCE);
     if (scalesEveryDirection) {
       return [{ value: middle, vector: [1, 0] }, { value: middle, vector: [0, 1] }];
     }
