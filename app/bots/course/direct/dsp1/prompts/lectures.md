@@ -1,0 +1,42 @@
+- Module 1.1
+  - 1.1.1 What is digital signal processing?
+  - 1.1.2 Discrete-time signals
+  - 1.1.3.a How your PC plays discrete-time sounds
+  - 1.1.3.b The Karplus-Strong algorithm
+  - 1.1.4 Complex exponentials
+  - Signal of the Day: Goethe's temperature measurements
+- Module 1.2
+  - 1.2.1 Signal processing and vector spaces
+  - 1.2.2.a Vector space
+  - 1.2.2.b Signal spaces
+  - 1.2.3 Bases
+  - 1.2.4.a Subspace-based approximations
+  - 1.2.4.b Polynomial approximation
+  - Signal of the Day: Exoplanet hunting
+- Module 1.3
+  - 1.3.1.a The frequency domain
+  - 1.3.1.b The DFT as a change of basis
+  - 1.3.2.a DFT definition
+  - 1.3.2.b Examples of DFT calculation
+  - 1.3.2.c Interpreting a DFT plot
+  - 1.3.3.a DFT analysis
+  - 1.3.3.b DFT example: analysis of musical instruments
+  - 1.3.3.c DFT synthesis
+  - 1.3.3.d DFT example: tide prediction in Venice
+  - 1.3.3.e DFT example: MP3 compression
+  - 1.3.4.a The short-time Fourier transform
+  - 1.3.4.b The spectrogram
+  - 1.3.4.c Time-frequency tiling
+  - Signal of the Day: The first man-made signal from outer space
+- Module 1.4
+  - 1.4.1.a Discrete Fourier series
+  - 1.4.1.b Karplus-Strong revisited and DFS
+  - 1.4.2.a Karplus-Strong revisited and the DTFT
+  - 1.4.2.b Existence and properties of the DTFT
+  - 1.4.2.c The DTFT as a change of basis
+  - 1.4.3.a Sinusoidal modulation
+  - 1.4.3.b Tuning a guitar
+  - 1.4.4.a Relationships between transforms
+  - 1.4.4.b Zero padding
+  - 1.4.5 The fast Fourier transform
+  - Signal of the Day: Tristan chord
