@@ -3,7 +3,7 @@ class Grip {
   // What each arrow key moves the point by, in steps across and up.
   static KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
-  /** `onDrag` gets each point the pointer takes it to, `onStep` each arrow key's step, and `onChange` any hold or hover. */
+  /** `onDrag` gets each point the pointer drags it to, `onStep` each arrow key's step, `onChange` any hold or hover. */
   constructor(label, figure, { onDrag, onStep, onChange }) {
     Object.assign(this, { figure, onChange });
     this.held = false;
@@ -199,8 +199,10 @@ class LinearMap extends Widget {
     }
     figure.line(this.circle.map((point) => matrix.apply(point)), 2, 2);
     tips.forEach((tip, column) => figure.arrow([0, 0], tip, Figure.PALETTE[column]));
-    figure.finish();
-    tips.forEach((tip, column) => this.drawTip(tip, column, tips[1 - column]));
+    const names = tips.map((tip, column) => this.namePlace(tip, tips[1 - column]));
+    // No axis number under a tip or its name: they are drawn over the numbers.
+    figure.finish([...tips.map((tip) => figure.pixel(tip)), ...names]);
+    tips.forEach((tip, column) => this.drawTip(tip, column, names[column]));
     this.grips.forEach((grip, column) => grip.place(tips[column]));
     const readings = this.readings(matrix.determinant, pairs);
     this.readout.replaceChildren(
@@ -224,10 +226,17 @@ class LinearMap extends Widget {
     });
   }
 
-  /** The handle on a tip, bigger while held or pointed at, and its name on the side away from the `other` tip. */
-  drawTip(tip, column, other) {
+  /** The handle on a tip, bigger while held or pointed at, and its name at the pixel `name`. */
+  drawTip(tip, column, [nameAcross, nameDown]) {
     const { figure } = this;
     figure.dot(tip, Figure.PALETTE[column], this.grips[column].active ? 7.5 : 5.5);
+    const font = Figure.font(13, 600);
+    figure.write(LinearMap.tipName(column), nameAcross, nameDown, Figure.PALETTE[column], "center", font);
+  }
+
+  /** Where a tip's name goes: just past it, on the side away from the `other` tip. */
+  namePlace(tip, other) {
+    const { figure } = this;
     const [originAcross, originDown] = figure.pixel([0, 0]);
     const [across, down] = figure.pixel(tip);
     const length = Math.hypot(across - originAcross, down - originDown);
@@ -235,8 +244,7 @@ class LinearMap extends Widget {
     // Which side of the arrow the other tip is on, from its offset along the arrow's normal.
     const [otherAcross, otherDown] = figure.pixel(other);
     const side = (otherAcross - originAcross) * -fall + (otherDown - originDown) * along > 0 ? -1 : 1;
-    const [nameAcross, nameDown] = [across + along * 10 - fall * side * 16, down + fall * 10 + along * side * 16];
-    figure.write(LinearMap.tipName(column), nameAcross, nameDown, Figure.PALETTE[column], "center", Figure.font(13, 600));
+    return [across + along * 10 - fall * side * 16, down + fall * 10 + along * side * 16];
   }
 
   /** Sets the column whose tip the student drags to `point`: on tenths, or on the target's tip once near it. */

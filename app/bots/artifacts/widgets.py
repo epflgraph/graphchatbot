@@ -151,7 +151,7 @@ class FunctionPlotBlock(WidgetBlock):
 
     SCRIPTS = ("figure.js", "expression.js", "function-plot.js")
     LABELS = WidgetBlock.LABELS | {
-        "play": {"en": "Animate", "fr": "Animer", "de": "Animieren", "gsw": "Animieren", "it": "Anima"},
+        "play": {"en": "Animate", "fr": "Animer", "de": "Animieren", "gsw": "Animieren", "it": "Avvia animazione"},
         "pause": {"en": "Pause", "fr": "Pause", "de": "Anhalten", "gsw": "Anhalten", "it": "Pausa"},
     }
     # The variable every curve is a function of.
@@ -245,11 +245,11 @@ class Matrix2x2Block(WidgetBlock):
     ENTRY_RANGE: ClassVar[str] = f"from -{MAX_ENTRY_VALUE} to {MAX_ENTRY_VALUE} in steps of {ENTRY_STEP}"
     LABELS = WidgetBlock.LABELS | {
         "goal_prefix": {
-            "en": "Slide until",
-            "fr": "Fais glisser jusqu'à",
-            "de": "Verschiebe, bis",
-            "gsw": "Verschiebe, bis",
-            "it": "Sposta finché",
+            "en": "Adjust A until",
+            "fr": "Ajuste A jusqu'à obtenir",
+            "de": "Ändere A, bis",
+            "gsw": "Ändere A, bis",
+            "it": "Modifica A fino a ottenere",
         },
         "target": {"en": "target", "fr": "cible", "de": "Ziel", "gsw": "Ziel", "it": "obiettivo"},
         "on_target": {
@@ -261,9 +261,9 @@ class Matrix2x2Block(WidgetBlock):
         },
         "drag_hint": {
             "en": "Drag the arrow tips, or use the sliders",
-            "fr": "Tire les pointes des flèches, ou utilise les curseurs",
-            "de": "Zieh an den Pfeilspitzen oder nutze die Regler",
-            "gsw": "Zieh an den Pfeilspitzen oder nutze die Regler",
+            "fr": "Déplace les pointes des flèches ou les curseurs",
+            "de": "Zieh die Pfeilspitzen oder nutze die Regler",
+            "gsw": "Zieh die Pfeilspitzen oder nutze die Regler",
             "it": "Trascina le punte delle frecce o usa i cursori",
         },
         "unit_circle": {
@@ -378,7 +378,7 @@ class TargetLinearMapBlock(Matrix2x2Block):
             "gsw": "Noch nicht: Such die Richtungen, die A nur streckt.",
             "it": "Non ancora: cerca le direzioni che A si limita ad allungare.",
         },
-        "correct": {"en": "Right!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
+        "correct": {"en": "Correct!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
         "my_answer": {
             "en": "my answer:",
             "fr": "ma réponse :",

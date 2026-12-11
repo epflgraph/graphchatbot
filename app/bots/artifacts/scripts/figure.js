@@ -57,6 +57,8 @@ class Figure {
   static FOOT = 22;
   static GAP = 8;
   static RADIUS = 10;
+  // How far a number beside the axes keeps from a point the figure is asked to keep clear, in pixels.
+  static CLEARANCE = 16;
 
   constructor(viewport, label, { fine = true, margins = true } = {}) {
     Object.assign(this, { viewport, fine, margins });
@@ -92,7 +94,7 @@ class Figure {
     new ResizeObserver(draw).observe(this.canvas);
   }
 
-  /** Wipes the canvas, sized to the screen's pixels, and draws the grid and the axes; drawing then stays in the plot. */
+  /** Wipes the canvas at the screen's pixel size and draws the grid and axes; what follows stays in the plot. */
   clear() {
     const scale = window.devicePixelRatio || 1;
     const pen = this.pen;
@@ -111,7 +113,7 @@ class Figure {
   }
 
   /** Ends drawing in the plot, frames it, and writes the numbers over everything, so no line hides one. */
-  finish() {
+  finish(clear = []) {
     const pen = this.pen;
     pen.restore();
     this.outline();
@@ -119,7 +121,7 @@ class Figure {
     pen.lineWidth = 1;
     pen.stroke();
     if (this.margins) this.drawMarginLabels();
-    else this.drawAxisLabels();
+    else this.drawAxisLabels(clear);
   }
 
   /** Draws `points` as one line, broken wherever a point has no value, in the palette's `index`th colour. */
@@ -309,17 +311,19 @@ class Figure {
     }
   }
 
-  /** The numbers beside each axis, or along the edge an axis lies beyond. */
-  drawAxisLabels() {
+  /** The numbers beside each axis, or along the edge an axis lies beyond, leaving out any near a `clear` pixel. */
+  drawAxisLabels(clear) {
     const { viewport, width, height, pen } = this;
     const size = Figure.LABEL_SIZE;
     const [originAcross, originDown] = this.pixel([0, 0]);
     const row = Math.min(Math.max(originDown + size, size), height - size);
     pen.font = Figure.font();
+    // Each as [text, across, down, align].
+    const labels = [];
     for (const tick of Viewport.ticks(viewport.xMin, viewport.xMax, Figure.TICKS)) {
       const [across] = this.pixel([tick, 0]);
       if (tick === 0 || across < size || across > width - size) continue;
-      this.write(Figure.NUMBER.format(tick), across, row, "--muted");
+      labels.push([Figure.NUMBER.format(tick), across, row, "center"]);
     }
     for (const tick of this.yTicks()) {
       const [, down] = this.pixel([0, tick]);
@@ -327,11 +331,17 @@ class Figure {
       if (tick === 0 || down < size || down > height - size || Math.abs(down - row) < size) continue;
       const text = Figure.NUMBER.format(tick);
       const room = pen.measureText(text).width + Figure.GAP;
-      if (originAcross - 6 >= room) this.write(text, Math.min(originAcross - 6, width - 4), down, "--muted", "right");
-      else this.write(text, 5, down, "--muted", "left");
+      if (originAcross - 6 >= room) labels.push([text, Math.min(originAcross - 6, width - 4), down, "right"]);
+      else labels.push([text, 5, down, "left"]);
     }
     const originShows = 0 <= originAcross && originAcross <= width && 0 <= originDown && originDown <= height;
-    if (originShows) this.write("0", originAcross - 6, row, "--muted", "right");
+    if (originShows) labels.push(["0", originAcross - 6, row, "right"]);
+    for (const [text, across, down, align] of labels) {
+      const half = pen.measureText(text).width / 2;
+      const middle = { left: across + half, center: across, right: across - half }[align];
+      const near = ([clearAcross, clearDown]) => Math.hypot(clearAcross - middle, clearDown - down) < Figure.CLEARANCE;
+      if (!clear.some(near)) this.write(text, across, down, "--muted", align);
+    }
   }
 
   /** A one-pixel line from `from` to `to` in the page's `colour`, set on whole pixels so it stays sharp. */
