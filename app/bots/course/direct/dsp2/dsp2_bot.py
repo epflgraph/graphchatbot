@@ -2,7 +2,9 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, BeforeValidator, Field
 
-from app.bots.course.direct.direct_bot import DirectCourseBot
+from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
+from app.bots.artifacts.widgets import ContinuousPlotBlock, DiscretePlotBlock
+from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 from app.bots.course.utils import digits_or_none
 
 # A module number the model writes into a search filter, kept only if it is all digits.
@@ -51,9 +53,16 @@ class ToolInput(BaseModel):
     )
 
 
+class DSP2Response(DirectResponse):
+    """A direct reply that can also plot functions and sequences."""
+
+    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | ContinuousPlotBlock | DiscretePlotBlock, ...]
+
+
 class DSP2Bot(DirectCourseBot):
     name = "DSP2"
     index = "course_dsp2"
     groups = []
     tool_input_schema = ToolInput
+    response_schema = DSP2Response
     content_language = "en"

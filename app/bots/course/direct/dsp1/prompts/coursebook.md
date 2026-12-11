@@ -41,3 +41,5 @@ Practice:
 - Homework for each module: questions numbered module.question, e.g. question 1.3.4 of the homework for module 1.3.
 - Final exam: questions numbered 1.5.N.
 ```
+
+{% include "plot-recipes.md" %}
