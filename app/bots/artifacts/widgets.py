@@ -1,6 +1,7 @@
 import html
 import json
 import math
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
@@ -119,6 +120,20 @@ class Slider(BaseModel):
     max: Finite
     step: Finite
     default: Finite
+
+    @model_validator(mode="before")
+    @classmethod
+    def _move_min_to_fit_the_default(cls, data: Any) -> Any:
+        # A slider stops only at `min` plus whole steps, so `min` moves up until the default is one of them.
+        match data:
+            case {
+                "min": int() | float() as start,
+                "step": int() | float() as step,
+                "default": int() | float() as default,
+            } if all(math.isfinite(value) for value in (start, step, default)) and start <= default and step > 0:
+                start, step, default = (Decimal(str(value)) for value in (start, step, default))
+                return data | {"min": float(default - (default - start) // step * step)}
+        return data
 
     @model_validator(mode="after")
     def _has_an_ordered_track(self) -> Self:
