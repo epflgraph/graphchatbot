@@ -2,8 +2,8 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
+from app.bots.artifacts.plot import HiddenValuePlotBlock
 from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
-from app.bots.artifacts.widgets import HiddenValuePlotBlock
 from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 

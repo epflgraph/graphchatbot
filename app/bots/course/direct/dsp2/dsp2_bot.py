@@ -2,8 +2,8 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, BeforeValidator, Field
 
+from app.bots.artifacts.plot import ContinuousPlotBlock, DiscretePlotBlock
 from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
-from app.bots.artifacts.widgets import ContinuousPlotBlock, DiscretePlotBlock
 from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 from app.bots.course.utils import digits_or_none
 

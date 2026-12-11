@@ -2,8 +2,8 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
+from app.bots.artifacts.linear_map import TargetLinearMapBlock
 from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
-from app.bots.artifacts.widgets import TargetLinearMapBlock
 from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 

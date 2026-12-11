@@ -2,8 +2,9 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
+from app.bots.artifacts.linear_map import LinearMapBlock
+from app.bots.artifacts.plot import ContinuousPlotBlock
 from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
-from app.bots.artifacts.widgets import ContinuousPlotBlock, LinearMapBlock
 from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 
 
