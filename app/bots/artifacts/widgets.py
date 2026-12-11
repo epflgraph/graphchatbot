@@ -10,6 +10,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    ValidationInfo,
     computed_field,
     field_validator,
     model_validator,
@@ -17,7 +18,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
-from app.bots.artifacts.expression import Expression, Formula
+from app.bots.artifacts.expression import Expression, Formula, Sum
 from app.bots.artifacts.rich_response import COLLAPSIBLE_TITLE_PATTERN, BlockText, ResponseBlock, ResponseBlockType
 
 # A number a figure can draw.
@@ -282,6 +283,60 @@ class ContinuousPlotBlock(PlotBlock):
     def _points(self) -> tuple[float, ...]:
         step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
         return tuple(self.x_min + sample * step for sample in range(self.SAMPLES))
+
+
+class DiscretePlotBlock(PlotBlock):
+    """A plot of sequences, defined only at whole n, such as a signal x[n], an impulse response h[n] or a sequence uₙ,
+    drawn as stems that the student reshapes with sliders, for an idea from the retrieved material that is easier to
+    see than to read; at most one per reply.
+    """
+
+    SCRIPTS = ("figure.js", "expression.js", "plot.js", "discrete-plot.js")
+    VARIABLE = "n"
+    # Most values of n a window holds, so each stem stands apart.
+    MAX_WINDOW_VALUES: ClassVar[int] = 100
+
+    type: Literal[ResponseBlockType.DISCRETE_PLOT]
+    # The page reads the window's edges as x_min and x_max whatever the variable; the model writes them in n.
+    x_min: int = Field(..., alias="n_min", description="The first n the plot shows, a whole number.")
+    x_max: int = Field(
+        ...,
+        alias="n_max",
+        description=f"The last n the plot shows, a whole number greater than `n_min`, at most {MAX_WINDOW_VALUES} values in all.",
+    )
+    curves: tuple[Curve, ...] = Field(
+        ...,
+        max_length=PlotBlock.MAX_CURVES,
+        description=(
+            f"Up to {PlotBlock.MAX_CURVES} sequences of n, each with a `label` that names it in plain text, such as "
+            f"x[n], and an `expression` in Python arithmetic over n and the slider names: {PlotBlock.FORMULA_SYNTAX}; for "
+            "example `a**n` or `sum(1 / k**2 for k in range(1, n + 1))`. Write a jump with `sign`, never with `if`."
+        ),
+    )
+
+    @field_validator("x_min", "x_max")
+    @classmethod
+    def _window_is_within_max_bound(cls, edge: int) -> int:
+        # Past `Sum.MAX_BOUND` the page's `n += 1` stops moving, so its loop over the window never ends.
+        if abs(edge) > Sum.MAX_BOUND:
+            raise ValueError(
+                f"The window's edge {edge} is past {Sum.MAX_BOUND}, the largest whole number the page counts exactly"
+            )
+        return edge
+
+    @field_validator("x_max")
+    @classmethod
+    def _window_has_at_most_max_values(cls, x_max: int, info: ValidationInfo) -> int:
+        # On the field, so it runs before the curves are checked at every n; `x_min` is missing when it was invalid.
+        if "x_min" in info.data and x_max - info.data["x_min"] + 1 > cls.MAX_WINDOW_VALUES:
+            raise ValueError(
+                f"The window holds {x_max - info.data['x_min'] + 1} values of n, more than {cls.MAX_WINDOW_VALUES}"
+            )
+        return x_max
+
+    @property
+    def _points(self) -> tuple[float, ...]:
+        return tuple(range(self.x_min, self.x_max + 1))
 
 
 class Matrix2x2Block(WidgetBlock):

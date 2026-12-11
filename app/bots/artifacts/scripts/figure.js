@@ -60,8 +60,9 @@ class Figure {
   // How far a number beside the axes keeps from a point the figure is asked to keep clear, in pixels.
   static CLEARANCE = 16;
 
-  constructor(viewport, label, { fine = true, margins = true } = {}) {
-    Object.assign(this, { viewport, fine, margins });
+  // A figure with `whole` set numbers its x-axis only at whole numbers, the only x its points take.
+  constructor(viewport, label, { fine = true, margins = true, whole = false } = {}) {
+    Object.assign(this, { viewport, fine, margins, whole });
     // How far the plot sits from the canvas's left and bottom edges, measured at each clear.
     this.left = 0;
     this.foot = 0;
@@ -127,6 +128,15 @@ class Figure {
   /** Draws `points` as one line, broken wherever a point has no value, in the palette's `index`th colour. */
   line(points, index, width = 2.5) {
     this.path(points, Figure.PALETTE[index], width);
+  }
+
+  /** A stem from the x-axis to `point`, with a dot on it inside the window, in the palette's `index`th colour. */
+  stem(point, index) {
+    const [across, up] = point;
+    if (!Number.isFinite(up)) return;
+    const colour = Figure.PALETTE[index];
+    this.path([[across, 0], point], colour, 2);
+    if (this.viewport.yMin <= up && up <= this.viewport.yMax) this.dot(point, colour, 3);
   }
 
   /** Draws `points` as one line, broken wherever a point has no value, `width` pixels wide in the page's `colour`. */
@@ -274,6 +284,12 @@ class Figure {
     this.pen.roundRect(this.left + 0.5, 0.5, this.plotWidth - 1, this.plotHeight - 1, Figure.RADIUS);
   }
 
+  /** The x values worth a grid line, or `split` times as many; on a figure of whole x, only the whole ones. */
+  xTicks(split = 1) {
+    const ticks = Viewport.ticks(this.viewport.xMin, this.viewport.xMax, Figure.TICKS, split);
+    return this.whole ? ticks.filter(Number.isInteger) : ticks;
+  }
+
   yTicks() {
     return Viewport.ticks(this.viewport.yMin, this.viewport.yMax, Figure.TICKS);
   }
@@ -282,7 +298,7 @@ class Figure {
     const { viewport } = this;
     const levels = this.fine ? [[Figure.FINE, "--grid-fine"], [1, "--grid"]] : [[1, "--grid"]];
     for (const [split, colour] of levels) {
-      for (const tick of Viewport.ticks(viewport.xMin, viewport.xMax, Figure.TICKS, split)) {
+      for (const tick of this.xTicks(split)) {
         this.rule([tick, viewport.yMin], [tick, viewport.yMax], colour);
       }
       for (const tick of Viewport.ticks(viewport.yMin, viewport.yMax, Figure.TICKS, split)) {
@@ -295,9 +311,9 @@ class Figure {
 
   /** The x numbers under the plot and the y numbers left of it. */
   drawMarginLabels() {
-    const { viewport, pen } = this;
+    const { pen } = this;
     pen.font = Figure.font();
-    for (const tick of Viewport.ticks(viewport.xMin, viewport.xMax, Figure.TICKS)) {
+    for (const tick of this.xTicks()) {
       const text = Figure.NUMBER.format(tick);
       const [across] = this.pixel([tick, 0]);
       // A number that would run past the canvas's right edge is left out rather than cut.
@@ -313,14 +329,14 @@ class Figure {
 
   /** The numbers beside each axis, or along the edge an axis lies beyond, leaving out any near a `clear` pixel. */
   drawAxisLabels(clear) {
-    const { viewport, width, height, pen } = this;
+    const { width, height, pen } = this;
     const size = Figure.LABEL_SIZE;
     const [originAcross, originDown] = this.pixel([0, 0]);
     const row = Math.min(Math.max(originDown + size, size), height - size);
     pen.font = Figure.font();
     // Each as [text, across, down, align].
     const labels = [];
-    for (const tick of Viewport.ticks(viewport.xMin, viewport.xMax, Figure.TICKS)) {
+    for (const tick of this.xTicks()) {
       const [across] = this.pixel([tick, 0]);
       if (tick === 0 || across < size || across > width - size) continue;
       labels.push([Figure.NUMBER.format(tick), across, row, "center"]);

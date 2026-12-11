@@ -77,6 +77,7 @@ class ResponseBlockType(StrEnum):
     HINT = "hint"
     VIDEO = "video"
     CONTINUOUS_PLOT = "continuous_plot"
+    DISCRETE_PLOT = "discrete_plot"
     LINEAR_MAP = "linear_map"
 
 
