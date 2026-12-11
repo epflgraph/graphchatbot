@@ -286,17 +286,18 @@ class LinearMap extends Widget {
   /** What the student works out about the `target` before any number shows: its determinant or its eigenvalues. */
   predictionFor(unknown, target) {
     const { labels } = this.spec;
+    const note = labels.reveal_note;
     const onRight = () => {
       this.shown = new Set(LinearMap.REVEALS[unknown]);
       this.draw();
     };
     if (unknown === "determinant") {
       const [prompt, nudge, answer] = [labels.determinant_prompt, labels.determinant_nudge, [target.determinant]];
-      return new Prediction({ labels, prompt, nudge, symbol: "det A", fields: 1, none: null, answer, onRight });
+      return new Prediction({ labels, prompt, nudge, symbol: "det A", fields: 1, none: null, answer, note, onRight });
     }
     const answer = [...new Set(target.eigenpairs().map(({ value }) => value))];
     const [prompt, nudge, none] = [labels.eigenvalues_prompt, labels.eigenvalues_nudge, labels.no_real_eigenvalue];
-    return new Prediction({ labels, prompt, nudge, symbol: "λ", fields: 2, none, answer, onRight });
+    return new Prediction({ labels, prompt, nudge, symbol: "λ", fields: 2, none, answer, note, onRight });
   }
 
   /** The numbers shown so far, the determinant then the real eigenvalues, each as the readout writes it. */

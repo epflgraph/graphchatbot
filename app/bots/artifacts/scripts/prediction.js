@@ -7,9 +7,10 @@ class Prediction {
 
   /**
    * `answer` is the true values, `fields` how many boxes to offer, `none` the label of a box to tick when there is no
-   * value at all, `symbol` how an answer is written back, and `onRight` what happens once the student gets it.
+   * value at all, `symbol` how an answer is written back, `note` what waits for the answer, and `onRight` what happens
+   * once the student gets it.
    */
-  constructor({ labels, prompt, nudge, symbol, fields, none, answer, onRight }) {
+  constructor({ labels, prompt, nudge, symbol, fields, none, answer, note, onRight }) {
     Object.assign(this, { labels, nudge, symbol, answer, onRight, noneLabel: none });
     this.solved = false;
     this.attempt = null;
@@ -25,8 +26,8 @@ class Prediction {
     this.feedback = Object.assign(document.createElement("p"), { className: "feedback" });
     this.headline = Object.assign(document.createElement("p"), { className: "prompt" });
     this.headline.append(Icon.svg("lock"), Object.assign(document.createElement("span"), { textContent: prompt }));
-    // Tells the student the figure isn't broken: its numbers are only waiting for the answer.
-    this.note = Object.assign(document.createElement("p"), { className: "note", textContent: labels.reveal_note });
+    // Tells the student the figure isn't broken: it is only waiting for the answer.
+    this.note = Object.assign(document.createElement("p"), { className: "note", textContent: note });
     this.row = Object.assign(document.createElement("div"), { className: "prediction" });
     this.row.append(...this.inputs.map((input, position) => this.field(input, position)));
     if (this.noneBox) {

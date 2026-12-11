@@ -129,16 +129,46 @@
   .reading-chip { padding: 2px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-variant-numeric: tabular-nums; }
   @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
 
+  /* A hinting plot's figure, legend and sliders stay blurred and out of reach, its question on top, until the answer is right.
+     Then "Correct!" shows a moment, the question fades, its answer flies into the legend, and the figure sharpens. */
+  /* The figure and the question share one grid cell, which grows when the question outgrows a short figure. */
+  .veiled { display: grid; overflow: hidden; border-radius: 10px; }
+  .veiled > * { grid-area: 1 / 1; min-width: 0; }
+  .widget [inert] { filter: blur(10px) saturate(1.3); opacity: 0.85; user-select: none; }
+  .veiled canvas, .veiled .legend, .veiled ~ .controls { transition: filter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s, opacity 0.9s ease 0.45s; }
+  .veil { display: grid; place-items: center; padding: 12px; pointer-events: none; }
+  .veil .predict { box-sizing: border-box; width: min(100%, 32rem); padding: 26px 28px 24px; pointer-events: auto; background: color-mix(in srgb, var(--card) 72%, transparent); -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: 16px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.24); animation: rise 0.45s ease-out; }
+  .veil .prompt { gap: 12px; font-size: 20px; font-weight: 600; }
+  .veil .note { margin: 8px 0 0; font-size: 15px; }
+  .veil .prediction { gap: 12px 16px; margin: 20px 0 0; }
+  .veil .symbol { font-size: 22px; }
+  .veil .field { gap: 10px; }
+  .veil .field input { width: 6em; padding: 8px 10px; font-size: 18px; border-radius: 8px; }
+  .veil .check { padding: 9px 20px; font-size: 16px; border-radius: 10px; }
+  .veil .feedback { margin: 12px 0 0; font-size: 15px; }
+  .veil .prompt svg { box-sizing: border-box; width: 38px; height: 38px; padding: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); border-radius: 50%; animation: halo 2.4s ease-out infinite; }
+  .veil .feedback.right { margin: 0; font-size: 20px; text-align: center; }
+  .open .veil { visibility: hidden; animation: vanish 0.26s ease-in 0.45s backwards; }
+  .open .veil .predict { pointer-events: none; }
+  .open .status { animation: fly 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s backwards; }
+  @keyframes halo { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); } 70%, to { box-shadow: 0 0 0 9px transparent; } }
+  @keyframes vanish { from { visibility: visible; } to { visibility: visible; opacity: 0; transform: scale(0.94); } }
+  @keyframes fly { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(1.5); } 30% { opacity: 1; } }
+
   .ask { display: inline-flex; align-items: center; gap: 6px; margin: 14px 0 0; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 10px; cursor: pointer; }
   .ask svg { width: 15px; height: 15px; }
   .ask:hover { color: var(--accent); border-color: var(--accent); }
 
   @container (max-width: 470px) {
     .widget canvas { aspect-ratio: 4 / 3; }
+    .veil .predict { padding: 18px 18px 16px; }
+    .veil .prompt { font-size: 17px; }
+    .veil .prediction { margin-top: 14px; }
     .controls[data-layout="matrix"] { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .readout { animation: none; }
+    .readout, .veil .predict, .veil .prompt svg, .open .veil, .open .status { animation: none; }
+    .veiled canvas, .veiled .legend, .veiled ~ .controls { transition: none; }
   }
 </style>
 </head>

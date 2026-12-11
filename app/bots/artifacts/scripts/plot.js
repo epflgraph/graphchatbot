@@ -39,6 +39,8 @@ class Plot extends Widget {
     // The value of the variable the pointer reads the curves at, or null while it is off the plot.
     this.probed = null;
     this.probe = Object.assign(document.createElement("div"), { className: "probe", hidden: true });
+    this.legend = Object.assign(document.createElement("div"), { className: "legend" });
+    this.legend.append(...this.curves.map(({ chip }) => chip));
     this.figure.onResize(() => this.draw());
   }
 
@@ -55,11 +57,8 @@ class Plot extends Widget {
       this.figure.canvas.addEventListener(type, (event) => this.read(this.figure.pointAt(event)[0]));
     }
     this.figure.canvas.addEventListener("pointerleave", () => this.read(null));
-    const legend = Object.assign(document.createElement("div"), { className: "legend" });
-    legend.append(...this.curves.map(({ chip }) => chip));
     const stage = document.createElement("div");
-    stage.append(plot, legend);
-    if (this.prediction) stage.append(this.prediction.element);
+    stage.append(plot, this.legend);
     return stage;
   }
 

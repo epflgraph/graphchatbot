@@ -1,4 +1,7 @@
-/** A continuous plot that hides every number until the student types its first curve's `unknown` right. */
+/**
+ * A continuous plot that stays blurred, its question on top, until the student types its first curve's `unknown`
+ * right; then it comes into focus and plays like any other plot.
+ */
 class HiddenValuePlot extends ContinuousPlot {
   // For each value it can ask for: its labels, how the answer box writes it, and how the page works it out.
   static UNKNOWNS = {
@@ -28,9 +31,51 @@ class HiddenValuePlot extends ContinuousPlot {
     this.showNumbers(false);
     const value = this.hiddenValue();
     const { at, x_min: xMin, x_max: xMax, y_min: yMin, y_max: yMax } = spec;
-    // Without a value inside the window there is nothing to ask: the plot stays, its numbers hidden.
+    // Without a value inside the window there is nothing to ask: the plot stays in view, its numbers hidden.
     const inWindow = xMin < at && at < xMax && yMin <= value && value <= yMax;
     this.prediction = inWindow ? this.predictionFor(value) : null;
+    // The parts the veil blurs and puts out of reach: the figure, its legend and its sliders.
+    this.held = [];
+  }
+
+  /** The stage under a veil, its question on top, while the plot asks for a value. */
+  stage() {
+    const stage = super.stage();
+    if (!this.prediction) return stage;
+    this.hold(this.figure.canvas);
+    this.hold(this.legend);
+    const veil = Object.assign(document.createElement("div"), { className: "veil" });
+    veil.append(this.prediction.element);
+    this.scene = Object.assign(document.createElement("div"), { className: "veiled" });
+    this.scene.append(stage, veil);
+    return this.scene;
+  }
+
+  /** The sliders, held back with the figure while the plot asks for a value. */
+  controlsView(controls) {
+    if (this.prediction) this.hold(controls);
+    return super.controlsView(controls);
+  }
+
+  /** Blurs `part` and puts it out of reach until the veil lifts. */
+  hold(part) {
+    part.inert = true;
+    this.held.push(part);
+  }
+
+  /** Lifts the veil: the figure comes into focus, numbers and all, and the answer flies into the legend. */
+  unveil() {
+    for (const part of this.held) part.inert = false;
+    this.showNumbers(true);
+    this.draw();
+    const badge = Object.assign(document.createElement("span"), { className: "status" });
+    badge.append(Icon.svg("check"), this.prediction.attempt);
+    this.legend.append(badge);
+    // The badge flies in from the middle of the question.
+    const [from, to] = [this.prediction.element, badge].map((element) => element.getBoundingClientRect());
+    badge.style.setProperty("--from-x", `${from.left + from.width / 2 - to.left - to.width / 2}px`);
+    badge.style.setProperty("--from-y", `${from.top + from.height / 2 - to.top - to.height / 2}px`);
+    this.scene.classList.add("open");
   }
 
   /** The value of the first curve's `unknown`, with every slider at its start; NaN when the curve has none. */
@@ -47,14 +92,10 @@ class HiddenValuePlot extends ContinuousPlot {
     for (const slider of this.sliders) slider.box.hidden = !shown;
   }
 
-  /** The box asking for the hidden `value`; a right answer shows the numbers. */
+  /** The box asking for the hidden `value`; a right answer lifts the veil. */
   predictionFor(value) {
     const { unknown, at, labels } = this.spec;
     const { prompt, nudge, symbol } = HiddenValuePlot.UNKNOWNS[unknown];
-    const onRight = () => {
-      this.showNumbers(true);
-      this.draw();
-    };
     return new Prediction({
       labels,
       prompt: labels[prompt],
@@ -63,7 +104,8 @@ class HiddenValuePlot extends ContinuousPlot {
       fields: 1,
       none: null,
       answer: [value],
-      onRight,
+      note: labels.unlock_note,
+      onRight: () => this.unveil(),
     });
   }
 }

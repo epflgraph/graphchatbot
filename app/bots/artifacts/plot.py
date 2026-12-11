@@ -130,9 +130,9 @@ class ContinuousPlotBlock(PlotBlock):
 
 class HiddenValuePlotBlock(PlotBlock):
     """An interactive plot of functions of a real x, continuous or not, that the student reshapes with sliders and
-    works out a value of: every number on it, along the axes and under the pointer, stays hidden until the student
-    types the first curve's `unknown` right, so the reply never states that value, not even as an example; the
-    function of the student's exercise is then fine: they still do the computing. Show one whenever the student asks
+    works out a value of: the figure stays blurred, its question on top, until the student types the first curve's
+    `unknown` right, so the reply never states that value, not even as an example, nor asks the student to read
+    anything off the figure; the function of the student's exercise is then fine: they still do the computing. Show one whenever the student asks
     to see, draw or plot a function, their exercise's function included, such as one whose limit, maximum or minimum
     they are finding: this figure is how you draw one. At most one per reply.
     """
