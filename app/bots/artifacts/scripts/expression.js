@@ -25,6 +25,7 @@ class Expression {
     log: Math.log,
     sqrt: Math.sqrt,
     abs: Math.abs,
+    sign: Math.sign,
     factorial: (num) => Expression.factorial(num),
   };
 

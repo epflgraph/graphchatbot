@@ -26,6 +26,11 @@ def _factorial(num: float, max: int) -> float:
     return math.prod(range(2, int(num) + 1), start=1.0)
 
 
+def _sign(num: float) -> float:
+    """-1, 0 or 1 as `num` is negative, zero or positive, keeping a zero's sign and NaN, as `Math.sign` does."""
+    return num if num == 0 or math.isnan(num) else math.copysign(1.0, num)
+
+
 @dataclass(frozen=True)
 class Number:
     """A number written in the formula, or a constant it names."""
@@ -140,6 +145,7 @@ class Expression:
         "log": math.log,
         "sqrt": math.sqrt,
         "abs": abs,
+        "sign": _sign,
         "factorial": partial(_factorial, max=MAX_FACTORIAL),
     }
     # The names a partial sum is written with.
