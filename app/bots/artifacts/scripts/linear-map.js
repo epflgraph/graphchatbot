@@ -300,15 +300,20 @@ class LinearMap extends Widget {
     return new Prediction({ labels, prompt, nudge, symbol: "λ", fields: 2, none, answer, note, onRight });
   }
 
-  /** The numbers shown so far, the determinant then the real eigenvalues, each as the readout writes it. */
+  /** The numbers shown so far, one chip each: the determinant, then each real eigenvalue from the smallest. */
   readings(determinant, pairs) {
     // Rounding leaves a zero as a speck such as 1e-17, or as -0: both print as 0.
     const number = (value) => Slider.NUMBER.format(Math.abs(value) < Matrix2x2.TOLERANCE ? 0 : value);
-    const values = [...new Set(pairs.map(({ value }) => number(value)))];
+    const ascending = pairs.map(({ value }) => value).sort((first, second) => first - second);
+    const values = [...new Set(ascending.map(number))];
+    // Two eigenvalues are told apart as λ₁ and λ₂, as the answer boxes name them; a repeated one is plain λ.
+    const name = (position) => (values.length > 1 ? `λ${LinearMap.SUBSCRIPTS[position]}` : "λ");
     const parts = {
-      determinant: `det A = ${number(determinant)}`,
-      eigenvalues: values.length ? `λ = ${values.join(", ")}` : this.spec.labels.no_real_eigenvalue,
+      determinant: [`det A = ${number(determinant)}`],
+      eigenvalues: values.length
+        ? values.map((value, position) => `${name(position)} = ${value}`)
+        : [this.spec.labels.no_real_eigenvalue],
     };
-    return LinearMap.NUMBERS.filter((name) => this.shown.has(name)).map((name) => parts[name]);
+    return LinearMap.NUMBERS.filter((part) => this.shown.has(part)).flatMap((part) => parts[part]);
   }
 }

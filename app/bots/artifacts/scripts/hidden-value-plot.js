@@ -69,7 +69,7 @@ class HiddenValuePlot extends ContinuousPlot {
     this.showNumbers(true);
     this.draw();
     const badge = Object.assign(document.createElement("span"), { className: "status" });
-    badge.append(Icon.svg("check"), this.prediction.attempt);
+    badge.append(Icon.svg("check"), ...this.prediction.answerTexts());
     this.legend.append(badge);
     // The badge flies in from the middle of the question.
     const [from, to] = [this.prediction.element, badge].map((element) => element.getBoundingClientRect());

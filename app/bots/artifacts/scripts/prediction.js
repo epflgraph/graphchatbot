@@ -24,6 +24,8 @@ class Prediction {
       textContent: labels.check,
     });
     this.feedback = Object.assign(document.createElement("p"), { className: "feedback" });
+    // Once right, the answer stays on show: a chip for each value.
+    this.solution = Object.assign(document.createElement("div"), { className: "solution", hidden: true });
     this.headline = Object.assign(document.createElement("p"), { className: "prompt" });
     this.headline.append(Icon.svg("lock"), Object.assign(document.createElement("span"), { textContent: prompt }));
     // Tells the student the figure isn't broken: it is only waiting for the answer.
@@ -37,14 +39,34 @@ class Prediction {
     }
     this.row.append(this.button);
     this.element = Object.assign(document.createElement("div"), { className: "predict" });
-    this.element.append(this.headline, this.note, this.row, this.feedback);
+    this.element.append(this.headline, this.note, this.row, this.feedback, this.solution);
+    // Only Check or Enter submits an answer: leaving a box, or moving on to the next, judges nothing.
     this.button.addEventListener("click", () => this.check());
-    for (const input of this.inputs) input.addEventListener("change", () => this.check());
+    for (const input of this.inputs) {
+      // Enter submits once every box is filled, and otherwise moves on to the box still empty.
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        if (this.complete) this.check();
+        else this.inputs.find((box) => !box.value.trim()).focus();
+      });
+    }
   }
 
-  /** The box `input` with its symbol before it: `det A =`, or `λ₁ =` and `λ₂ =` when there are two. */
+  /** Whether the student has given a full answer: every box filled, or the "none" box ticked. */
+  get complete() {
+    const none = Boolean(this.noneBox && this.noneBox.checked);
+    return none || this.inputs.every((input) => input.value.trim() !== "");
+  }
+
+  /** The name of the `position`th of `count` values: `λ₁` and `λ₂` when there are two, else the symbol alone. */
+  valueName(position, count) {
+    return count > 1 ? `${this.symbol}${Prediction.SUBSCRIPTS[position]}` : this.symbol;
+  }
+
+  /** The box `input` with its name before it: `det A =`, or `λ₁ =` and `λ₂ =` when there are two. */
   field(input, position) {
-    const name = this.inputs.length > 1 ? `${this.symbol}${Prediction.SUBSCRIPTS[position]}` : this.symbol;
+    const name = this.valueName(position, this.inputs.length);
     const field = Object.assign(document.createElement("label"), { className: "field" });
     field.append(Object.assign(document.createElement("span"), { className: "symbol", textContent: `${name} =` }), input);
     return field;
@@ -66,7 +88,17 @@ class Prediction {
     }
     for (const control of [...this.inputs, this.noneBox, this.button].filter(Boolean)) control.disabled = true;
     for (const part of [this.headline, this.note, this.row]) part.hidden = true;
+    const chip = (text) => Object.assign(document.createElement("span"), { textContent: text });
+    this.solution.replaceChildren(...this.answerTexts().map(chip));
+    this.solution.hidden = false;
     this.onRight();
+  }
+
+  /** The true answer as its chips write it: `det A = 3`, `λ₁ = 1` and `λ₂ = 3` from the smallest, or "none". */
+  answerTexts() {
+    if (!this.answer.length) return [this.noneLabel];
+    const values = [...this.answer].sort((first, second) => first - second);
+    return values.map((value, position) => `${this.valueName(position, values.length)} = ${Prediction.format(value)}`);
   }
 
   /** A short shake of the boxes, unless the student asked for less motion. */
