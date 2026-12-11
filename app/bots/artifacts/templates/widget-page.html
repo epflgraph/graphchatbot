@@ -109,16 +109,17 @@
   .status { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px 2px 7px; color: var(--right); background: var(--right-soft); border-radius: 999px; font-size: 13px; font-weight: 600; }
   .status svg { width: 14px; height: 14px; }
 
-  .numbers { margin: 12px 0 0; padding: 10px 12px; background: var(--plot); border: 1px solid var(--line); border-radius: 10px; }
+  .numbers { margin: 12px 0 0; padding: 12px 14px 14px; background: var(--plot); border: 1px solid var(--line); border-radius: 10px; }
   .prompt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; text-wrap: pretty; }
   .prompt svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
   .note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-  .prediction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 0; }
+  /* The Check button sits right after the boxes it checks, at their height. */
+  .prediction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; }
   .field { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .symbol { font: italic 16px/1 var(--math); }
-  .field input { width: 4.5em; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  .field input { box-sizing: border-box; width: 5em; height: 32px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; }
   .none { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); }
-  .check { margin-left: auto; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 1px solid transparent; border-radius: 8px; padding: 5px 14px; cursor: pointer; }
+  .check { box-sizing: border-box; height: 32px; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 1px solid transparent; border-radius: 8px; padding: 0 16px; cursor: pointer; }
   .check:hover { filter: brightness(1.08); }
   .feedback { margin: 6px 0 0; color: var(--muted); }
   .feedback:empty { display: none; }
@@ -143,8 +144,8 @@
   .veil .prediction { gap: 12px 16px; margin: 20px 0 0; }
   .veil .symbol { font-size: 22px; }
   .veil .field { gap: 10px; }
-  .veil .field input { width: 6em; padding: 8px 10px; font-size: 18px; border-radius: 8px; }
-  .veil .check { padding: 9px 20px; font-size: 16px; border-radius: 10px; }
+  .veil .field input { width: 6em; height: 42px; padding: 0 10px; font-size: 18px; border-radius: 8px; }
+  .veil .check { height: 42px; padding: 0 20px; font-size: 16px; border-radius: 10px; }
   .veil .feedback { margin: 12px 0 0; font-size: 15px; }
   .veil .prompt svg { box-sizing: border-box; width: 38px; height: 38px; padding: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); border-radius: 50%; animation: halo 2.4s ease-out infinite; }
   .veil .feedback.right { margin: 0; font-size: 20px; text-align: center; }
