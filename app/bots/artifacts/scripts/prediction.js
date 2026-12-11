@@ -2,6 +2,8 @@
 class Prediction {
   // How far a typed value may sit from the true one: room for an answer rounded to two decimals.
   static TOLERANCE = 0.01;
+  // What tells two boxes for one symbol apart: λ₁ and λ₂.
+  static SUBSCRIPTS = ["₁", "₂"];
 
   /**
    * `answer` is the true values, `fields` how many boxes to offer, `none` the label of a box to tick when there is no
@@ -15,24 +17,37 @@ class Prediction {
       Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", size: 6 }),
     );
     this.none = none ? Object.assign(document.createElement("input"), { type: "checkbox" }) : null;
-    this.button = Object.assign(document.createElement("button"), { type: "button", textContent: labels.check });
+    this.button = Object.assign(document.createElement("button"), {
+      type: "button",
+      className: "check",
+      textContent: labels.check,
+    });
     this.feedback = Object.assign(document.createElement("p"), { className: "feedback" });
-    const caption = Object.assign(document.createElement("span"), { textContent: prompt });
-    const row = Object.assign(document.createElement("div"), { className: "prediction" });
-    row.append(caption, ...this.inputs);
+    this.headline = Object.assign(document.createElement("p"), { className: "prompt" });
+    this.headline.append(Icon.svg("lock"), Object.assign(document.createElement("span"), { textContent: prompt }));
+    this.row = Object.assign(document.createElement("div"), { className: "prediction" });
+    this.row.append(...this.inputs.map((input, position) => this.field(input, position)));
     if (this.none) {
-      const noneLabel = Object.assign(document.createElement("label"), { textContent: none });
-      noneLabel.append(this.none);
-      row.append(noneLabel);
+      const noneLabel = Object.assign(document.createElement("label"), { className: "none" });
+      noneLabel.append(this.none, none);
+      this.row.append(noneLabel);
     }
-    row.append(this.button);
-    this.element = document.createElement("div");
-    this.element.append(row, this.feedback);
+    this.row.append(this.button);
+    this.element = Object.assign(document.createElement("div"), { className: "predict" });
+    this.element.append(this.headline, this.row, this.feedback);
     this.button.addEventListener("click", () => this.check());
     for (const input of this.inputs) input.addEventListener("change", () => this.check());
   }
 
-  /** Compares what the student typed with the answer, and says so. */
+  /** The box `input` with its symbol before it: `det A =`, or `λ₁ =` and `λ₂ =` when there are two. */
+  field(input, position) {
+    const name = this.inputs.length > 1 ? `${this.symbol}${Prediction.SUBSCRIPTS[position]}` : this.symbol;
+    const field = Object.assign(document.createElement("label"), { className: "field" });
+    field.append(Object.assign(document.createElement("span"), { className: "symbol", textContent: `${name} =` }), input);
+    return field;
+  }
+
+  /** Compares what the student typed with the answer, and says so; once right, only the verdict stays. */
   check() {
     if (this.solved) return;
     const typed = this.inputs.map((input) => input.value.trim()).filter(Boolean).map(Prediction.number);
@@ -42,9 +57,21 @@ class Prediction {
     this.solved = Prediction.matches(typed, none, this.answer);
     this.feedback.textContent = this.solved ? this.labels.correct : this.nudge;
     this.feedback.className = this.solved ? "feedback right" : "feedback";
-    if (!this.solved) return;
+    if (!this.solved) {
+      this.shake();
+      return;
+    }
     for (const control of [...this.inputs, this.none, this.button].filter(Boolean)) control.disabled = true;
+    this.headline.hidden = true;
+    this.row.hidden = true;
     this.onRight();
+  }
+
+  /** A short shake of the boxes, unless the student asked for less motion. */
+  shake() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const offsets = [0, -5, 5, -3, 3, 0].map((offset) => ({ transform: `translateX(${offset}px)` }));
+    this.row.animate(offsets, { duration: 300, easing: "ease-out" });
   }
 
   /** Whether the values typed, or the "none" box, give exactly the answer's values, in any order. */

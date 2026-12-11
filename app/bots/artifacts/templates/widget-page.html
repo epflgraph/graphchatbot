@@ -6,51 +6,139 @@
 <style>
   :root {
     color-scheme: light dark;
+    --math: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", serif;
     --ink: #1f2328;
     --muted: #59636e;
     --card: #ffffff;
+    --plot: #fbfcfd;
     --line: #d1d9e0;
-    --grid: #eef1f4;
+    --grid: #e6eaee;
+    --grid-fine: #f1f3f5;
+    --axis: #8c959f;
     --accent: #0969da;
     --curve-1: #0969da;
     --curve-2: #cf222e;
     --curve-3: #1a7f37;
+    --mesh: rgb(9 105 218 / 0.28);
+    --sheet: rgb(9 105 218 / 0.07);
+    --ghost: rgb(89 99 110 / 0.6);
+    --right: #1a7f37;
+    --right-soft: rgb(26 127 55 / 0.1);
+    --lift: 0 1px 2px rgb(31 35 40 / 0.06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --ink: #e6edf3;
       --muted: #9198a1;
       --card: #151b23;
+      --plot: #0f141a;
       --line: #3d444d;
-      --grid: #212830;
+      --grid: #232a33;
+      --grid-fine: #181e25;
+      --axis: #656c76;
       --accent: #4493f8;
       --curve-1: #4493f8;
       --curve-2: #f85149;
       --curve-3: #3fb950;
+      --mesh: rgb(68 147 248 / 0.32);
+      --sheet: rgb(68 147 248 / 0.1);
+      --ghost: rgb(145 152 161 / 0.65);
+      --right: #3fb950;
+      --right-soft: rgb(63 185 80 / 0.14);
+      --lift: none;
     }
   }
+  /* Components below set their own display, which would otherwise beat the hidden attribute. */
+  [hidden] { display: none !important; }
   html, body { margin: 0; background: transparent; }
   body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
-  .widget { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; }
-  .widget h1 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .widget { container-type: inline-size; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px 16px; box-shadow: var(--lift); }
+  .head { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
+  .head h1 { flex: 1; margin: 0; font-size: 15px; font-weight: 600; text-wrap: pretty; }
+  .icon { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+  .icon:hover { color: var(--ink); background: var(--grid-fine); border-color: var(--line); }
+  .icon svg { width: 16px; height: 16px; }
+
+  .plot { position: relative; }
   .widget canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: pan-y; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--muted); }
-  .legend li::before { content: ""; display: inline-block; width: 14px; height: 3px; margin: 0 6px 3px 0; border-radius: 2px; background: var(--swatch); }
-  .controls { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; border: 0; }
-  .slider { display: grid; grid-template-columns: minmax(2.5em, auto) 1fr 4.5em; align-items: center; gap: 10px; }
-  .slider input { width: 100%; accent-color: var(--accent); }
-  .slider input[type="number"] { font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
-  .controls[data-layout="matrix"] { grid-template-columns: 1fr 1fr; column-gap: 24px; }
-  .readout { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
-  .goal { margin: 0 0 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .widget button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-  .widget button:hover { border-color: var(--accent); }
-  .ask { margin: 12px 0 0; }
-  .prediction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
-  .prediction input[type="text"] { width: 5em; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
-  .prediction label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+  .probe { position: absolute; top: 8px; display: grid; gap: 2px; min-width: 7em; padding: 6px 9px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.12); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .probe .x { color: var(--muted); }
+  .probe .row { display: flex; align-items: center; gap: 6px; }
+  .probe .row::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--swatch); }
+  .probe .label { max-width: 14em; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .probe .reading { margin-left: auto; padding-left: 12px; font-weight: 600; }
+  /* A handle takes the touch it starts, so a drag on a tip moves it while the rest of the figure still scrolls. */
+  .grip { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; background: transparent; border: 0; border-radius: 50%; cursor: grab; touch-action: none; }
+  .grip:active { cursor: grabbing; }
+  .grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
+
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px 1px 8px; }
+  .chip::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--swatch); }
+  .chip[data-dashed]::before { background: repeating-linear-gradient(90deg, var(--swatch) 0 4px, transparent 4px 7px); }
+  button.chip { cursor: pointer; }
+  button.chip:hover { border-color: var(--swatch); }
+  .chip[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; opacity: 0.6; }
+  .hint { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+
+  .controls { display: grid; gap: 6px; min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+  .slider { display: grid; grid-template-columns: minmax(1.6em, auto) 1fr 4.2em; align-items: center; gap: 10px; }
+  .slider:has(> .play) { grid-template-columns: minmax(1.6em, auto) 1fr 4.2em 30px; }
+  .slider .name { font: italic 17px/1 var(--math); text-align: center; }
+  .slider input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+  .slider input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill)); }
+  .slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+  .slider input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+  .slider input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+  .slider input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
+  .slider input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .slider input[type="number"] { width: 100%; box-sizing: border-box; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--plot); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+  .slider input[type="number"]:focus, .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+
+  .matrix { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
+  .lhs { font: 18px/1 var(--math); white-space: nowrap; }
+  .matrix .controls { flex: 1; margin: 0; padding: 6px 14px; border-inline: 2px solid var(--ink); border-radius: 14px; }
+  .controls[data-layout="matrix"] { grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+  .controls[data-layout="matrix"] .slider { grid-template-columns: 2em 1fr 3.8em; gap: 8px; }
+  .slider[data-column="1"] { --accent: var(--curve-1); }
+  .slider[data-column="2"] { --accent: var(--curve-2); }
+
+  .goal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 10px; color: var(--muted); }
+  .goal .lhs { font-size: 15px; color: var(--ink); }
+  .entries { display: inline-grid; grid-template-columns: repeat(2, auto); gap: 0 10px; padding: 1px 8px; color: var(--ink); border-inline: 1.5px solid var(--ink); border-radius: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; text-align: right; }
+  .status { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px 2px 7px; color: var(--right); background: var(--right-soft); border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .status svg { width: 14px; height: 14px; }
+
+  .numbers { margin: 12px 0 0; padding: 10px 12px; background: var(--plot); border: 1px solid var(--line); border-radius: 10px; }
+  .prompt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; text-wrap: pretty; }
+  .prompt svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+  .prediction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 0; }
+  .field { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .symbol { font: italic 16px/1 var(--math); }
+  .field input { width: 4.5em; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  .none { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); }
+  .check { margin-left: auto; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 1px solid transparent; border-radius: 8px; padding: 5px 14px; cursor: pointer; }
+  .check:hover { filter: brightness(1.08); }
   .feedback { margin: 6px 0 0; color: var(--muted); }
-  .feedback.right { color: var(--curve-3); }
+  .feedback:empty { display: none; }
+  .feedback.right { margin: 0; color: var(--right); font-weight: 600; }
+  .feedback.right::before { content: "✓ "; }
+  .readout { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; animation: rise 0.35s ease-out; }
+  .predict + .readout { margin-top: 8px; }
+  .reading-chip { padding: 2px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-variant-numeric: tabular-nums; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+
+  .ask { display: inline-flex; align-items: center; gap: 6px; margin: 14px 0 0; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 10px; cursor: pointer; }
+  .ask svg { width: 15px; height: 15px; }
+  .ask:hover { color: var(--accent); border-color: var(--accent); }
+
+  @container (max-width: 470px) {
+    .widget canvas { aspect-ratio: 4 / 3; }
+    .controls[data-layout="matrix"] { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .readout { animation: none; }
+  }
 </style>
 </head>
 <body>
