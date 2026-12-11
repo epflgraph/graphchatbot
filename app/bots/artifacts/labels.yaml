@@ -1,0 +1,157 @@
+# The phrases widget pages write themselves, each in every language a reply can be in.
+widget:
+  ask_button:
+    en: "Ask about this"
+    fr: "Poser une question"
+    de: "Frage dazu stellen"
+    gsw: "Frage dazu stellen"
+    it: "Fai una domanda"
+  reset:
+    en: "Reset"
+    fr: "Réinitialiser"
+    de: "Zurücksetzen"
+    gsw: "Zurücksetzen"
+    it: "Ripristina"
+prediction:
+  check:
+    en: "Check"
+    fr: "Vérifier"
+    de: "Prüfen"
+    gsw: "Prüfen"
+    it: "Verifica"
+  correct:
+    en: "Correct!"
+    fr: "Exact !"
+    de: "Richtig!"
+    gsw: "Richtig!"
+    it: "Giusto!"
+  reveal_note:
+    en: "The numbers appear once your answer is right."
+    fr: "Les nombres s'affichent dès que ta réponse est juste."
+    de: "Die Zahlen erscheinen, sobald deine Antwort stimmt."
+    gsw: "Die Zahlen erscheinen, sobald deine Antwort stimmt."
+    it: "I numeri compaiono quando la tua risposta è giusta."
+  my_answer:
+    en: "my answer:"
+    fr: "ma réponse :"
+    de: "meine Antwort:"
+    gsw: "meine Antwort:"
+    it: "la mia risposta:"
+plot:
+  play:
+    en: "Animate"
+    fr: "Animer"
+    de: "Animieren"
+    gsw: "Animieren"
+    it: "Avvia animazione"
+  pause:
+    en: "Pause"
+    fr: "Pause"
+    de: "Anhalten"
+    gsw: "Anhalten"
+    it: "Pausa"
+hidden_value_plot:
+  limit_prompt:
+    en: "What is the limit?"
+    fr: "Quelle est la limite ?"
+    de: "Wie lautet der Grenzwert?"
+    gsw: "Wie lautet der Grenzwert?"
+    it: "Qual è il limite?"
+  maximum_prompt:
+    en: "What is the maximum value?"
+    fr: "Quelle est la valeur maximale ?"
+    de: "Wie groß ist der Maximalwert?"
+    gsw: "Wie gross ist der Maximalwert?"
+    it: "Qual è il valore massimo?"
+  minimum_prompt:
+    en: "What is the minimum value?"
+    fr: "Quelle est la valeur minimale ?"
+    de: "Wie groß ist der Minimalwert?"
+    gsw: "Wie gross ist der Minimalwert?"
+    it: "Qual è il valore minimo?"
+  limit_nudge:
+    en: "Not quite: follow the curve as x closes in on the point, from both sides."
+    fr: "Pas tout à fait : suis la courbe quand x s'approche du point, des deux côtés."
+    de: "Noch nicht: Folge der Kurve, während x sich dem Punkt von beiden Seiten nähert."
+    gsw: "Noch nicht: Folge der Kurve, während x sich dem Punkt von beiden Seiten nähert."
+    it: "Non ancora: segui la curva mentre x si avvicina al punto, da entrambi i lati."
+  maximum_nudge:
+    en: "Not quite: look for where the curve stops rising and starts to fall."
+    fr: "Pas tout à fait : cherche où la courbe cesse de monter et commence à descendre."
+    de: "Noch nicht: Such die Stelle, an der die Kurve aufhört zu steigen und beginnt zu fallen."
+    gsw: "Noch nicht: Such die Stelle, an der die Kurve aufhört zu steigen und beginnt zu fallen."
+    it: "Non ancora: cerca dove la curva smette di salire e inizia a scendere."
+  minimum_nudge:
+    en: "Not quite: look for where the curve stops falling and starts to rise."
+    fr: "Pas tout à fait : cherche où la courbe cesse de descendre et commence à monter."
+    de: "Noch nicht: Such die Stelle, an der die Kurve aufhört zu fallen und beginnt zu steigen."
+    gsw: "Noch nicht: Such die Stelle, an der die Kurve aufhört zu fallen und beginnt zu steigen."
+    it: "Non ancora: cerca dove la curva smette di scendere e inizia a salire."
+matrix:
+  goal_prefix:
+    en: "Adjust A until"
+    fr: "Ajuste A jusqu'à obtenir"
+    de: "Ändere A, bis"
+    gsw: "Ändere A, bis"
+    it: "Modifica A fino a ottenere"
+  target:
+    en: "target"
+    fr: "cible"
+    de: "Ziel"
+    gsw: "Ziel"
+    it: "obiettivo"
+  on_target:
+    en: "On target"
+    fr: "Cible atteinte"
+    de: "Ziel erreicht"
+    gsw: "Ziel erreicht"
+    it: "Obiettivo raggiunto"
+  drag_hint:
+    en: "Drag the arrow tips, or use the sliders"
+    fr: "Déplace les pointes des flèches ou les curseurs"
+    de: "Zieh die Pfeilspitzen oder nutze die Regler"
+    gsw: "Zieh die Pfeilspitzen oder nutze die Regler"
+    it: "Trascina le punte delle frecce o usa i cursori"
+  unit_circle:
+    en: "unit circle under A"
+    fr: "image du cercle unité par A"
+    de: "Bild des Einheitskreises unter A"
+    gsw: "Bild des Einheitskreises unter A"
+    it: "immagine della circonferenza unitaria tramite A"
+  eigenvectors:
+    en: "eigenvectors"
+    fr: "vecteurs propres"
+    de: "Eigenvektoren"
+    gsw: "Eigenvektoren"
+    it: "autovettori"
+  no_real_eigenvalue:
+    en: "no real eigenvalue"
+    fr: "aucune valeur propre réelle"
+    de: "kein reeller Eigenwert"
+    gsw: "kein reeller Eigenwert"
+    it: "nessun autovalore reale"
+target_linear_map:
+  determinant_prompt:
+    en: "What is det A?"
+    fr: "Que vaut det A ?"
+    de: "Wie groß ist det A?"
+    gsw: "Wie gross ist det A?"
+    it: "Quanto vale det A?"
+  eigenvalues_prompt:
+    en: "What are the real eigenvalues of A?"
+    fr: "Quelles sont les valeurs propres réelles de A ?"
+    de: "Welche reellen Eigenwerte hat A?"
+    gsw: "Welche reellen Eigenwerte hat A?"
+    it: "Quali sono gli autovalori reali di A?"
+  determinant_nudge:
+    en: "Not quite: look at the area of the parallelogram Ae₁ and Ae₂ span."
+    fr: "Pas tout à fait : regarde l'aire du parallélogramme formé par Ae₁ et Ae₂."
+    de: "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an."
+    gsw: "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an."
+    it: "Non ancora: guarda l'area del parallelogramma formato da Ae₁ e Ae₂."
+  eigenvalues_nudge:
+    en: "Not quite: look for the directions A only stretches."
+    fr: "Pas tout à fait : cherche les directions que A ne fait qu'étirer."
+    de: "Noch nicht: Such die Richtungen, die A nur streckt."
+    gsw: "Noch nicht: Such die Richtungen, die A nur streckt."
+    it: "Non ancora: cerca le direzioni che A si limita ad allungare."

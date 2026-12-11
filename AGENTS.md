@@ -27,7 +27,7 @@ app/
 │   ├── compilers/       # Shared message compilers (classify, respond, detect_language)
 │   ├── prompts/         # Shared prompt templates and macros
 │   ├── nodes/           # Reusable LangGraph nodes (classify, model, tools, respond, transcribe_image, detect_language)
-│   ├── artifacts/       # Bot responses rendered from templates: rich-response blocks (Markdown), HTML pages, and the scripts widgets run
+│   ├── artifacts/       # Bot responses rendered from templates: rich-response blocks (Markdown), HTML pages, the scripts widgets run, and the phrases their pages write (`labels.yaml`)
 │   ├── cache/           # Shared on-disk caches (e.g. image transcriptions, topic points)
 │   ├── admin/           # AdminBot + concrete admin bots
 │   ├── course/          # CourseBot + pedagogical variants

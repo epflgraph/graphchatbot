@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
+import yaml
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -20,6 +21,9 @@ from pydantic.json_schema import SkipJsonSchema
 from app.bots.artifacts.base import Artifact
 from app.bots.artifacts.expression import Expression, Formula, Sum
 from app.bots.artifacts.rich_response import COLLAPSIBLE_TITLE_PATTERN, BlockText, ResponseBlock, ResponseBlockType
+
+# The phrases widget pages write themselves, read once at import from `labels.yaml`.
+PAGE_LABELS = yaml.safe_load((Path(__file__).parent / "labels.yaml").read_text(encoding="utf-8"))
 
 # A number a figure can draw.
 Finite = Annotated[float, Field(allow_inf_nan=False)]
@@ -91,23 +95,8 @@ class WidgetBlock(ResponseBlock):
     # The class in those scripts that draws this widget; the page starts it once every script has loaded.
     PAGE_CLASS: ClassVar[str]
     ANNOUNCEMENT = "status-plotting.md"
-    # The words the page writes itself, each in every language a reply can be in.
-    LABELS: ClassVar[dict[str, dict[str, str]]] = {
-        "ask_button": {
-            "en": "Ask about this",
-            "fr": "Poser une question",
-            "de": "Frage dazu stellen",
-            "gsw": "Frage dazu stellen",
-            "it": "Fai una domanda",
-        },
-        "reset": {
-            "en": "Reset",
-            "fr": "Réinitialiser",
-            "de": "Zurücksetzen",
-            "gsw": "Zurücksetzen",
-            "it": "Ripristina",
-        },
-    }
+    # The phrases the page writes itself, each in every language a reply can be in.
+    LABELS: ClassVar[dict[str, dict[str, str]]] = PAGE_LABELS["widget"]
 
     # The reply's language, English until the turn's language fills it in; the model never writes it.
     lang_code: SkipJsonSchema[str] = Field(default="en", exclude=True)
@@ -129,27 +118,6 @@ class WidgetBlock(ResponseBlock):
             "title": html.escape(self.title),
             "embeds": html.escape(json.dumps([page.render()])),
         }
-
-
-# The answer box's words, shared by every widget that hides a value until the student answers.
-PREDICTION_LABELS = {
-    "check": {"en": "Check", "fr": "Vérifier", "de": "Prüfen", "gsw": "Prüfen", "it": "Verifica"},
-    "correct": {"en": "Correct!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
-    "reveal_note": {
-        "en": "The numbers appear once your answer is right.",
-        "fr": "Les nombres s'affichent dès que ta réponse est juste.",
-        "de": "Die Zahlen erscheinen, sobald deine Antwort stimmt.",
-        "gsw": "Die Zahlen erscheinen, sobald deine Antwort stimmt.",
-        "it": "I numeri compaiono quando la tua risposta è giusta.",
-    },
-    "my_answer": {
-        "en": "my answer:",
-        "fr": "ma réponse :",
-        "de": "meine Antwort:",
-        "gsw": "meine Antwort:",
-        "it": "la mia risposta:",
-    },
-}
 
 
 class Slider(BaseModel):
@@ -204,10 +172,7 @@ class Curve(BaseModel):
 class PlotBlock(WidgetBlock):
     """Curves of x, or of the variable a subclass names, that sliders reshape; each leaf asks its question last."""
 
-    LABELS = WidgetBlock.LABELS | {
-        "play": {"en": "Animate", "fr": "Animer", "de": "Animieren", "gsw": "Animieren", "it": "Avvia animazione"},
-        "pause": {"en": "Pause", "fr": "Pause", "de": "Anhalten", "gsw": "Anhalten", "it": "Pausa"},
-    }
+    LABELS = WidgetBlock.LABELS | PAGE_LABELS["plot"]
     # The variable every curve is a function of.
     VARIABLE: ClassVar[str] = "x"
     MAX_SLIDERS: ClassVar[int] = 3
@@ -320,54 +285,7 @@ class HiddenValuePlotBlock(PlotBlock):
 
     SCRIPTS = ("figure.js", "expression.js", "prediction.js", "plot.js", "continuous-plot.js", "hidden-value-plot.js")
     PAGE_CLASS = "HiddenValuePlot"
-    LABELS = (
-        PlotBlock.LABELS
-        | PREDICTION_LABELS
-        | {
-            "limit_prompt": {
-                "en": "What is the limit?",
-                "fr": "Quelle est la limite ?",
-                "de": "Wie lautet der Grenzwert?",
-                "gsw": "Wie lautet der Grenzwert?",
-                "it": "Qual è il limite?",
-            },
-            "maximum_prompt": {
-                "en": "What is the maximum value?",
-                "fr": "Quelle est la valeur maximale ?",
-                "de": "Wie groß ist der Maximalwert?",
-                "gsw": "Wie gross ist der Maximalwert?",
-                "it": "Qual è il valore massimo?",
-            },
-            "minimum_prompt": {
-                "en": "What is the minimum value?",
-                "fr": "Quelle est la valeur minimale ?",
-                "de": "Wie groß ist der Minimalwert?",
-                "gsw": "Wie gross ist der Minimalwert?",
-                "it": "Qual è il valore minimo?",
-            },
-            "limit_nudge": {
-                "en": "Not quite: follow the curve as x closes in on the point, from both sides.",
-                "fr": "Pas tout à fait : suis la courbe quand x s'approche du point, des deux côtés.",
-                "de": "Noch nicht: Folge der Kurve, während x sich dem Punkt von beiden Seiten nähert.",
-                "gsw": "Noch nicht: Folge der Kurve, während x sich dem Punkt von beiden Seiten nähert.",
-                "it": "Non ancora: segui la curva mentre x si avvicina al punto, da entrambi i lati.",
-            },
-            "maximum_nudge": {
-                "en": "Not quite: look for where the curve stops rising and starts to fall.",
-                "fr": "Pas tout à fait : cherche où la courbe cesse de monter et commence à descendre.",
-                "de": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu steigen und beginnt zu fallen.",
-                "gsw": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu steigen und beginnt zu fallen.",
-                "it": "Non ancora: cerca dove la curva smette di salire e inizia a scendere.",
-            },
-            "minimum_nudge": {
-                "en": "Not quite: look for where the curve stops falling and starts to rise.",
-                "fr": "Pas tout à fait : cherche où la courbe cesse de descendre et commence à monter.",
-                "de": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu fallen und beginnt zu steigen.",
-                "gsw": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu fallen und beginnt zu steigen.",
-                "it": "Non ancora: cerca dove la curva smette di scendere e inizia a salire.",
-            },
-        }
-    )
+    LABELS = PlotBlock.LABELS | PAGE_LABELS["prediction"] | PAGE_LABELS["hidden_value_plot"]
 
     type: Literal[ResponseBlockType.CONTINUOUS_PLOT]
     unknown: Literal["limit", "maximum", "minimum"] = Field(
@@ -451,51 +369,7 @@ class Matrix2x2Block(WidgetBlock):
     ENTRY_STEP: ClassVar[float] = 10**-ENTRY_DECIMALS
     # The range every entry's description states, from the sliders' own track.
     ENTRY_RANGE: ClassVar[str] = f"from -{MAX_ENTRY_VALUE} to {MAX_ENTRY_VALUE} in steps of {ENTRY_STEP}"
-    LABELS = WidgetBlock.LABELS | {
-        "goal_prefix": {
-            "en": "Adjust A until",
-            "fr": "Ajuste A jusqu'à obtenir",
-            "de": "Ändere A, bis",
-            "gsw": "Ändere A, bis",
-            "it": "Modifica A fino a ottenere",
-        },
-        "target": {"en": "target", "fr": "cible", "de": "Ziel", "gsw": "Ziel", "it": "obiettivo"},
-        "on_target": {
-            "en": "On target",
-            "fr": "Cible atteinte",
-            "de": "Ziel erreicht",
-            "gsw": "Ziel erreicht",
-            "it": "Obiettivo raggiunto",
-        },
-        "drag_hint": {
-            "en": "Drag the arrow tips, or use the sliders",
-            "fr": "Déplace les pointes des flèches ou les curseurs",
-            "de": "Zieh die Pfeilspitzen oder nutze die Regler",
-            "gsw": "Zieh die Pfeilspitzen oder nutze die Regler",
-            "it": "Trascina le punte delle frecce o usa i cursori",
-        },
-        "unit_circle": {
-            "en": "unit circle under A",
-            "fr": "image du cercle unité par A",
-            "de": "Bild des Einheitskreises unter A",
-            "gsw": "Bild des Einheitskreises unter A",
-            "it": "immagine della circonferenza unitaria tramite A",
-        },
-        "eigenvectors": {
-            "en": "eigenvectors",
-            "fr": "vecteurs propres",
-            "de": "Eigenvektoren",
-            "gsw": "Eigenvektoren",
-            "it": "autovettori",
-        },
-        "no_real_eigenvalue": {
-            "en": "no real eigenvalue",
-            "fr": "aucune valeur propre réelle",
-            "de": "kein reeller Eigenwert",
-            "gsw": "kein reeller Eigenwert",
-            "it": "nessun autovalore reale",
-        },
-    }
+    LABELS = WidgetBlock.LABELS | PAGE_LABELS["matrix"]
 
     type: Literal[ResponseBlockType.LINEAR_MAP]
     title: WidgetTitle
@@ -558,40 +432,7 @@ class TargetLinearMapBlock(Matrix2x2Block):
     PAGE_CLASS = "LinearMap"
     # Where the sliders open; the model's entries become the target.
     IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
-    LABELS = (
-        Matrix2x2Block.LABELS
-        | PREDICTION_LABELS
-        | {
-            "determinant_prompt": {
-                "en": "What is det A?",
-                "fr": "Que vaut det A ?",
-                "de": "Wie groß ist det A?",
-                "gsw": "Wie gross ist det A?",
-                "it": "Quanto vale det A?",
-            },
-            "eigenvalues_prompt": {
-                "en": "What are the real eigenvalues of A?",
-                "fr": "Quelles sont les valeurs propres réelles de A ?",
-                "de": "Welche reellen Eigenwerte hat A?",
-                "gsw": "Welche reellen Eigenwerte hat A?",
-                "it": "Quali sono gli autovalori reali di A?",
-            },
-            "determinant_nudge": {
-                "en": "Not quite: look at the area of the parallelogram Ae₁ and Ae₂ span.",
-                "fr": "Pas tout à fait : regarde l'aire du parallélogramme formé par Ae₁ et Ae₂.",
-                "de": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
-                "gsw": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
-                "it": "Non ancora: guarda l'area del parallelogramma formato da Ae₁ e Ae₂.",
-            },
-            "eigenvalues_nudge": {
-                "en": "Not quite: look for the directions A only stretches.",
-                "fr": "Pas tout à fait : cherche les directions que A ne fait qu'étirer.",
-                "de": "Noch nicht: Such die Richtungen, die A nur streckt.",
-                "gsw": "Noch nicht: Such die Richtungen, die A nur streckt.",
-                "it": "Non ancora: cerca le direzioni che A si limita ad allungare.",
-            },
-        }
-    )
+    LABELS = Matrix2x2Block.LABELS | PAGE_LABELS["prediction"] | PAGE_LABELS["target_linear_map"]
 
     unknown: Literal["determinant", "eigenvalues"] = Field(
         ...,
