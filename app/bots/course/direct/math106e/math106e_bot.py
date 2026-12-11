@@ -3,7 +3,7 @@ from typing import Annotated, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
-from app.bots.artifacts.widgets import FunctionPlotBlock, LinearMapBlock
+from app.bots.artifacts.widgets import ContinuousPlotBlock, LinearMapBlock
 from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 
 
@@ -63,7 +63,7 @@ class ToolInput(BaseModel):
 class MATH106eResponse(DirectResponse):
     """A direct reply that can also plot functions or show a linear map."""
 
-    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | FunctionPlotBlock | LinearMapBlock, ...]
+    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | ContinuousPlotBlock | LinearMapBlock, ...]
 
 
 class MATH106eBot(DirectCourseBot):

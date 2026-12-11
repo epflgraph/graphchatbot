@@ -5,11 +5,19 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from pydantic.json_schema import SkipJsonSchema
 
 from app.bots.artifacts.base import Artifact
-from app.bots.artifacts.expression import Expression, Formula, Values
+from app.bots.artifacts.expression import Expression, Formula
 from app.bots.artifacts.rich_response import COLLAPSIBLE_TITLE_PATTERN, BlockText, ResponseBlock, ResponseBlockType
 
 # A number a figure can draw.
@@ -49,6 +57,10 @@ class WidgetPage(Artifact):
     TEMPLATE_DIR = ResponseBlock.TEMPLATE_DIR
     TEMPLATE_NAME = "widget-page.html"
     SCRIPT_DIR: ClassVar[Path] = Path(__file__).parent / "scripts"
+    # Each script's source by file name, read once at import, so a running process serves its own release's scripts.
+    SCRIPT_SOURCES: ClassVar[dict[str, str]] = {
+        path.name: path.read_text(encoding="utf-8") for path in SCRIPT_DIR.glob("*.js")
+    }
     # The scripts every widget runs on, before its own.
     CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "icon.js", "slider.js", "widget.js")
 
@@ -59,7 +71,7 @@ class WidgetPage(Artifact):
         all_scripts = self.CORE_SCRIPTS + self.scripts
         return {
             "spec": self.spec,
-            "scripts": [(self.SCRIPT_DIR / script_name).read_text(encoding="utf-8") for script_name in all_scripts],
+            "scripts": [self.SCRIPT_SOURCES[script_name] for script_name in all_scripts],
         }
 
 
@@ -151,7 +163,7 @@ class Slider(BaseModel):
 
 
 class Curve(BaseModel):
-    """One plotted function of x."""
+    """A plotted function."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -159,26 +171,27 @@ class Curve(BaseModel):
     expression: Formula = Field(..., json_schema_extra={"pattern": Expression.PATTERN})
 
 
-class FunctionPlotBlock(WidgetBlock):
-    """A plot of functions of x that the student reshapes with sliders, for an idea from the retrieved material that
-    is easier to see than to read; at most one per reply.
-    """
+class PlotBlock(WidgetBlock):
+    """Curves of one variable that sliders reshape; each subclass names the variable and where curves are checked."""
 
-    SCRIPTS = ("figure.js", "expression.js", "function-plot.js")
     LABELS = WidgetBlock.LABELS | {
         "play": {"en": "Animate", "fr": "Animer", "de": "Animieren", "gsw": "Animieren", "it": "Avvia animazione"},
         "pause": {"en": "Pause", "fr": "Pause", "de": "Anhalten", "gsw": "Anhalten", "it": "Pausa"},
     }
     # The variable every curve is a function of.
-    VARIABLE: ClassVar[str] = "x"
+    VARIABLE: ClassVar[str]
     MAX_SLIDERS: ClassVar[int] = 3
     MAX_CURVES: ClassVar[int] = 3
-    # Points each curve is checked at, across the x-axis with every slider where it starts.
-    SAMPLES: ClassVar[int] = 32
-    # Fewest of those points a curve must show inside the window to be worth drawing.
-    MIN_VISIBLE_SAMPLES: ClassVar[int] = SAMPLES // 8
+    # The operators, constants, functions and partial sum a curve's formula may use, beyond its variable and sliders.
+    FORMULA_SYNTAX: ClassVar[str] = (
+        "+ - * /, ** for powers, the numbers pi and e, "
+        f"the functions {', '.join(Expression.FUNCTIONS)}, and one partial sum as "
+        "`sum(<term> for k in range(<start>, <stop>))`"
+    )
+    # A curve must land inside the window at 1 in 8 of the points it's checked at; less, and it's off-screen.
+    MIN_SHARE_IN_WINDOW: ClassVar[float] = 1 / 8
 
-    type: Literal[ResponseBlockType.FUNCTION_PLOT]
+    type: ResponseBlockType
     title: WidgetTitle
     x_min: Finite = Field(..., description="The left edge of the window the plot shows.")
     x_max: Finite = Field(..., description="The right edge of the window, greater than `x_min`.")
@@ -188,31 +201,18 @@ class FunctionPlotBlock(WidgetBlock):
         ...,
         max_length=MAX_SLIDERS,
         description=(
-            f"Up to {MAX_SLIDERS} parameters the student moves, each with a `name` the curves use "
-            "(a lowercase letter or word, never x or a Python keyword such as lambda, so λ becomes lam), a `min`, a `max`, "
-            "a `step`, and a `default` that is `min` plus whole steps. "
-            "Empty when the curves need none."
+            f"Up to {MAX_SLIDERS} parameters the student moves, each with a `name` the curves use (a lowercase letter "
+            "or word, never the curves' variable or a Python keyword such as lambda, so λ becomes lam), a `min`, "
+            "a `max`, a `step`, and a `default` that is `min` plus whole steps. Empty when the curves need none."
         ),
     )
-    curves: tuple[Curve, ...] = Field(
-        ...,
-        max_length=MAX_CURVES,
-        description=(
-            f"Up to {MAX_CURVES} functions of x, each with a `label` that names it in plain text and an `expression` "
-            "in Python arithmetic over x and the slider names: + - * /, ** for powers, the numbers pi and e, "
-            f"the functions {', '.join(Expression.FUNCTIONS)}, and one partial sum as "
-            "`sum(<term> for k in range(<start>, <stop>))`; for example `a * sin(b * x)` or "
-            "`sum(x**k / factorial(k) for k in range(n + 1))`. Write a jump with `sign`, such as `sign(sin(x))` for a "
-            "square wave, never with `if`. A vertical line such as x = 2 is not a function of x: "
-            "never draw one as a curve, and say it in the text instead."
-        ),
-    )
+    curves: tuple[Curve, ...] = Field(..., max_length=MAX_CURVES)
     prediction_question: PredictionQuestion
 
     @model_validator(mode="after")
     def _window_is_ordered(self) -> Self:
         if not (self.x_min < self.x_max and self.y_min < self.y_max):
-            raise ValueError("The window needs x_min < x_max and y_min < y_max")
+            raise ValueError("The window needs its left edge before its right one, and its bottom below its top")
         return self
 
     @model_validator(mode="after")
@@ -220,7 +220,8 @@ class FunctionPlotBlock(WidgetBlock):
         names = [slider.name for slider in self.sliders]
         if len(set(names)) < len(names) or self.VARIABLE in names or Expression.RESERVED_NAMES.intersection(names):
             raise ValueError(
-                f"Sliders {names} need distinct names, none of them x, a constant, a function, sum, range or a Python keyword"
+                f"Sliders {names} need distinct names, none of them {self.VARIABLE}, a constant, a function, sum, "
+                "range or a Python keyword"
             )
         return self
 
@@ -229,26 +230,58 @@ class FunctionPlotBlock(WidgetBlock):
         known = {self.VARIABLE, *(slider.name for slider in self.sliders)}
         for curve in self.curves:
             if unknown := curve.expression.variables - known:
-                raise ValueError(f"Curve {curve.label!r} uses {sorted(unknown)}, which is neither x nor a slider")
+                raise ValueError(
+                    f"Curve {curve.label!r} uses {sorted(unknown)}, which is neither {self.VARIABLE} nor a slider"
+                )
         return self
 
     @model_validator(mode="after")
     def _curves_show_in_the_window(self) -> Self:
         if not self.curves:
             raise ValueError("A plot needs a curve")
+        start = {slider.name: slider.default for slider in self.sliders}
+        points = self._points
         for curve in self.curves:
-            visible = sum(self.y_min <= curve.expression.at(values) <= self.y_max for values in self._samples())
-            if visible < self.MIN_VISIBLE_SAMPLES:
-                raise ValueError(
-                    f"Curve {curve.label!r} shows in the window at only {visible} of {self.SAMPLES} points"
-                )
+            visible = sum(
+                self.y_min <= curve.expression.at(start | {self.VARIABLE: point}) <= self.y_max for point in points
+            )
+            if visible < self.MIN_SHARE_IN_WINDOW * len(points):
+                raise ValueError(f"Curve {curve.label!r} shows in the window at only {visible} of {len(points)} points")
         return self
 
-    def _samples(self) -> tuple[Values, ...]:
-        """Where the curves are checked: across the x-axis, with every slider where it starts."""
-        start = {slider.name: slider.default for slider in self.sliders}
+    @property
+    def _points(self) -> tuple[float, ...]:
+        """The values of the variable the curves are checked at, with every slider where it starts."""
+        raise NotImplementedError(f"{type(self).__name__} names no points to check its curves at")
+
+
+class ContinuousPlotBlock(PlotBlock):
+    """A plot of functions of a real x, continuous or not, that the student reshapes with sliders, for an idea from
+    the retrieved material that is easier to see than to read; at most one per reply.
+    """
+
+    SCRIPTS = ("figure.js", "expression.js", "plot.js", "continuous-plot.js")
+    VARIABLE = "x"
+    # Points each curve is checked at, evenly across the x-axis.
+    SAMPLES: ClassVar[int] = 32
+
+    type: Literal[ResponseBlockType.CONTINUOUS_PLOT]
+    curves: tuple[Curve, ...] = Field(
+        ...,
+        max_length=PlotBlock.MAX_CURVES,
+        description=(
+            f"Up to {PlotBlock.MAX_CURVES} functions of x, each with a `label` that names it in plain text and an "
+            f"`expression` in Python arithmetic over x and the slider names: {PlotBlock.FORMULA_SYNTAX}; for example "
+            "`a * sin(b * x)` or `sum(x**k / factorial(k) for k in range(n + 1))`. Write a jump with `sign`, such as "
+            "`sign(sin(x))` for a square wave, never with `if`. A vertical line such as x = 2 is not a function of x: "
+            "never draw one as a curve, and say it in the text instead."
+        ),
+    )
+
+    @property
+    def _points(self) -> tuple[float, ...]:
         step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
-        return tuple(start | {self.VARIABLE: self.x_min + sample * step} for sample in range(self.SAMPLES))
+        return tuple(self.x_min + sample * step for sample in range(self.SAMPLES))
 
 
 class Matrix2x2Block(WidgetBlock):

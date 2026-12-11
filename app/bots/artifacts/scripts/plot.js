@@ -1,4 +1,4 @@
-/** One plotted function of x, with its legend entry, which shows or hides it. */
+/** One plotted function, with its legend entry, which shows or hides it. */
 class Curve {
   constructor({ label, expression }, index) {
     Object.assign(this, { label, index });
@@ -14,8 +14,16 @@ class Curve {
   }
 }
 
-/** Functions of x in a fixed window: sliders reshape them, the legend hides them, and the pointer reads them. */
-class FunctionPlot extends Widget {
+/**
+ * Functions of one variable in a fixed window: sliders reshape them, the legend hides them, and the pointer reads
+ * them. Each kind of plot names its variable and draws its curves in its own way.
+ */
+class Plot extends Widget {
+  // The variable every curve is a function of.
+  static VARIABLE = "x";
+  // The figure's options, as `Figure` takes them.
+  static FIGURE = {};
+
   constructor(spec) {
     super(spec);
     this.sliders = spec.sliders.map((slider) => new Slider(slider));
@@ -27,11 +35,17 @@ class FunctionPlot extends Widget {
         this.draw();
       });
     }
-    this.figure = new Figure(new Viewport(spec.x_min, spec.x_max, spec.y_min, spec.y_max), spec.title);
-    // The x the pointer reads the curves at, or null while it is off the plot.
+    this.figure = new Figure(this.window(), spec.title, this.constructor.FIGURE);
+    // The value of the variable the pointer reads the curves at, or null while it is off the plot.
     this.probed = null;
     this.probe = Object.assign(document.createElement("div"), { className: "probe", hidden: true });
     this.figure.onResize(() => this.draw());
+  }
+
+  /** The part of the plane the figure shows. */
+  window() {
+    const { x_min, x_max, y_min, y_max } = this.spec;
+    return new Viewport(x_min, x_max, y_min, y_max);
   }
 
   stage() {
@@ -56,10 +70,25 @@ class FunctionPlot extends Widget {
     this.draw();
   }
 
-  /** Reads the curves at `across`, or stops reading when it is null. */
+  /** Reads the curves where the pointer is at `across`, or stops reading when it is null. */
   read(across) {
-    this.probed = across;
+    this.probed = across === null ? null : this.nearest(across);
     this.draw();
+  }
+
+  /** The value of the variable the pointer at `across` reads the curves at. */
+  nearest(across) {
+    return across;
+  }
+
+  /** How far along the axis from its values the `position`th of `count` curves shown is drawn. */
+  offset(position, count) {
+    return 0;
+  }
+
+  /** `curve`'s value at `at`, with the sliders at `parameters`. */
+  value(curve, parameters, at) {
+    return curve.expression.at({ ...parameters, [this.constructor.VARIABLE]: at });
   }
 
   draw() {
@@ -67,31 +96,34 @@ class FunctionPlot extends Widget {
     const parameters = Object.fromEntries(this.sliders.map((slider) => [slider.name, slider.value]));
     const shown = this.curves.filter((curve) => curve.shown);
     figure.clear();
-    const xs = figure.viewport.xs(Math.max(1, Math.round(figure.plotWidth)));
-    for (const { expression, index } of shown) {
-      figure.line(xs.map((across) => [across, expression.at({ ...parameters, x: across })]), index);
-    }
+    shown.forEach((curve, position) => this.drawCurve(curve, parameters, this.offset(position, shown.length)));
     figure.finish();
     this.drawProbe(shown, parameters);
   }
 
-  /** A guide at the probed x, a dot where it crosses each curve shown, and their values beside it. */
+  /** Draws `curve` with the sliders at `parameters`, `offset` along the axis from its values. */
+  drawCurve(curve, parameters, offset) {
+    throw new Error(`${this.constructor.name} draws no curve`);
+  }
+
+  /** A guide at the probed value, a dot where it crosses each curve shown, and their values beside it. */
   drawProbe(curves, parameters) {
     const { figure, probed, probe } = this;
     probe.hidden = probed === null;
     if (probed === null) return;
     const { yMin, yMax } = figure.viewport;
     figure.path([[probed, yMin], [probed, yMax]], "--axis", 1, true);
-    const values = curves.map((curve) => curve.expression.at({ ...parameters, x: probed }));
+    const values = curves.map((curve) => this.value(curve, parameters, probed));
     curves.forEach((curve, position) => {
       const value = values[position];
-      if (Number.isFinite(value) && yMin <= value && value <= yMax) figure.dot([probed, value], Figure.PALETTE[curve.index], 5);
+      const across = probed + this.offset(position, curves.length);
+      if (Number.isFinite(value) && yMin <= value && value <= yMax) figure.dot([across, value], Figure.PALETTE[curve.index], 5);
     });
     const header = Object.assign(document.createElement("span"), {
       className: "x",
-      textContent: `x = ${Figure.NUMBER.format(probed)}`,
+      textContent: `${this.constructor.VARIABLE} = ${Figure.NUMBER.format(probed)}`,
     });
-    probe.replaceChildren(header, ...curves.map((curve, position) => FunctionPlot.row(curve, values[position])));
+    probe.replaceChildren(header, ...curves.map((curve, position) => Plot.row(curve, values[position])));
     const [across] = figure.pixel([probed, 0]);
     // Right of the guide, unless it would run past the canvas; then left of it.
     const right = across + 14;
@@ -112,5 +144,3 @@ class FunctionPlot extends Widget {
     return row;
   }
 }
-
-Widget.start(FunctionPlot);

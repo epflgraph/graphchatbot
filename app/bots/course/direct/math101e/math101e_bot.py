@@ -3,7 +3,7 @@ from typing import Annotated, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
-from app.bots.artifacts.widgets import FunctionPlotBlock
+from app.bots.artifacts.widgets import ContinuousPlotBlock
 from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 
 
@@ -70,7 +70,7 @@ class ToolInput(BaseModel):
 class MATH101eResponse(DirectResponse):
     """A direct reply that can also plot functions."""
 
-    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | FunctionPlotBlock, ...]
+    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | ContinuousPlotBlock, ...]
 
 
 class MATH101eBot(DirectCourseBot):
