@@ -2,7 +2,9 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from app.bots.course.direct.direct_bot import DirectCourseBot
+from app.bots.artifacts.rich_response import CollapsibleBlock, TextBlock, VideoBlock
+from app.bots.artifacts.widgets import FunctionPlotBlock, LinearMapBlock
+from app.bots.course.direct.direct_bot import DirectCourseBot, DirectResponse
 
 
 class TheoryFilters(BaseModel):
@@ -58,8 +60,15 @@ class ToolInput(BaseModel):
     )
 
 
+class MATH106eResponse(DirectResponse):
+    """A direct reply that can also plot functions or show a linear map."""
+
+    blocks: tuple[TextBlock | CollapsibleBlock | VideoBlock | FunctionPlotBlock | LinearMapBlock, ...]
+
+
 class MATH106eBot(DirectCourseBot):
     name = "MATH-106e"
     index = "course_math106e"
     groups = ["graph-chatbot-admins", "graph-rag-vip", "chatbot_math_106_e"]
     tool_input_schema = ToolInput
+    response_schema = MATH106eResponse
