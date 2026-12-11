@@ -174,7 +174,8 @@ class FunctionPlotBlock(WidgetBlock):
         max_length=MAX_SLIDERS,
         description=(
             f"Up to {MAX_SLIDERS} parameters the student moves, each with a `name` the curves use "
-            "(a lowercase letter or word, never x), a `min`, a `max`, a `step`, and a `default` that is `min` plus whole steps. "
+            "(a lowercase letter or word, never x or a Python keyword such as lambda, so λ becomes lam), a `min`, a `max`, "
+            "a `step`, and a `default` that is `min` plus whole steps. "
             "Empty when the curves need none."
         ),
     )
@@ -202,7 +203,9 @@ class FunctionPlotBlock(WidgetBlock):
     def _slider_names_are_free(self) -> Self:
         names = [slider.name for slider in self.sliders]
         if len(set(names)) < len(names) or self.VARIABLE in names or Expression.RESERVED_NAMES.intersection(names):
-            raise ValueError(f"Sliders {names} need distinct names, none of them x, a constant or a function")
+            raise ValueError(
+                f"Sliders {names} need distinct names, none of them x, a constant, a function, sum, range or a Python keyword"
+            )
         return self
 
     @model_validator(mode="after")

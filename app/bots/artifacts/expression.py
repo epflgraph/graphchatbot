@@ -1,4 +1,5 @@
 import ast
+import keyword
 import math
 import operator
 from collections.abc import Mapping
@@ -143,8 +144,8 @@ class Expression:
     }
     # The names a partial sum is written with.
     SUM_NAMES = frozenset({"sum", "range"})
-    # Names a formula already gives a meaning to.
-    RESERVED_NAMES = frozenset(CONSTANTS) | frozenset(FUNCTIONS) | SUM_NAMES
+    # Names a formula already gives a meaning to, and Python's keywords, which it can't read as names.
+    RESERVED_NAMES = frozenset(CONSTANTS) | frozenset(FUNCTIONS) | SUM_NAMES | frozenset(keyword.kwlist)
     # The operation each arithmetic operator stands for.
     BINARY_OPERATIONS = {
         ast.Add: "add",
