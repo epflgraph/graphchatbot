@@ -26,6 +26,11 @@ def _factorial(num: float, max: int) -> float:
     return math.prod(range(2, int(num) + 1), start=1.0)
 
 
+def _floor_division(num: float, divisor: float) -> float:
+    """`num // divisor` as the floor of the quotient, as `scripts/expression.js` computes it, never Python's `//`."""
+    return float(math.floor(num / divisor))
+
+
 def _sign(num: float) -> float:
     """-1, 0 or 1 as `num` is negative, zero or positive, keeping a zero's sign and NaN, as `Math.sign` does."""
     return num if num == 0 or math.isnan(num) else math.copysign(1.0, num)
@@ -158,6 +163,7 @@ class Expression:
         ast.Sub: "sub",
         ast.Mult: "mul",
         ast.Div: "div",
+        ast.FloorDiv: "floordiv",
         ast.Pow: "pow",
     }
 
@@ -243,6 +249,7 @@ OPERATIONS = {
     "sub": operator.sub,
     "mul": operator.mul,
     "div": operator.truediv,
+    "floordiv": _floor_division,
     "pow": math.pow,
     "neg": operator.neg,
     **Expression.FUNCTIONS,

@@ -10,6 +10,7 @@ class Expression {
     sub: (left, right) => left - right,
     mul: (left, right) => left * right,
     div: (left, right) => left / right,
+    floordiv: (left, right) => Math.floor(left / right),
     pow: Math.pow,
     neg: (value) => -value,
     sin: Math.sin,
