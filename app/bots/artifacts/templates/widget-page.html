@@ -112,6 +112,7 @@
   .numbers { margin: 12px 0 0; padding: 10px 12px; background: var(--plot); border: 1px solid var(--line); border-radius: 10px; }
   .prompt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; text-wrap: pretty; }
   .prompt svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+  .note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
   .prediction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 0; }
   .field { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .symbol { font: italic 16px/1 var(--math); }
@@ -150,5 +151,6 @@
 {{ script | safe }}
 </script>
 {% endfor %}
+<script>Widget.start({{ page_class }});</script>
 </body>
 </html>

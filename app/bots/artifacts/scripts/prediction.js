@@ -10,13 +10,13 @@ class Prediction {
    * value at all, `symbol` how an answer is written back, and `onRight` what happens once the student gets it.
    */
   constructor({ labels, prompt, nudge, symbol, fields, none, answer, onRight }) {
-    Object.assign(this, { labels, nudge, symbol, answer, onRight });
+    Object.assign(this, { labels, nudge, symbol, answer, onRight, noneLabel: none });
     this.solved = false;
     this.attempt = null;
     this.inputs = Array.from({ length: fields }, () =>
       Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", size: 6 }),
     );
-    this.none = none ? Object.assign(document.createElement("input"), { type: "checkbox" }) : null;
+    this.noneBox = none ? Object.assign(document.createElement("input"), { type: "checkbox" }) : null;
     this.button = Object.assign(document.createElement("button"), {
       type: "button",
       className: "check",
@@ -25,16 +25,18 @@ class Prediction {
     this.feedback = Object.assign(document.createElement("p"), { className: "feedback" });
     this.headline = Object.assign(document.createElement("p"), { className: "prompt" });
     this.headline.append(Icon.svg("lock"), Object.assign(document.createElement("span"), { textContent: prompt }));
+    // Tells the student the figure isn't broken: its numbers are only waiting for the answer.
+    this.note = Object.assign(document.createElement("p"), { className: "note", textContent: labels.reveal_note });
     this.row = Object.assign(document.createElement("div"), { className: "prediction" });
     this.row.append(...this.inputs.map((input, position) => this.field(input, position)));
-    if (this.none) {
-      const noneLabel = Object.assign(document.createElement("label"), { className: "none" });
-      noneLabel.append(this.none, none);
-      this.row.append(noneLabel);
+    if (this.noneBox) {
+      const noneField = Object.assign(document.createElement("label"), { className: "none" });
+      noneField.append(this.noneBox, none);
+      this.row.append(noneField);
     }
     this.row.append(this.button);
     this.element = Object.assign(document.createElement("div"), { className: "predict" });
-    this.element.append(this.headline, this.row, this.feedback);
+    this.element.append(this.headline, this.note, this.row, this.feedback);
     this.button.addEventListener("click", () => this.check());
     for (const input of this.inputs) input.addEventListener("change", () => this.check());
   }
@@ -51,9 +53,9 @@ class Prediction {
   check() {
     if (this.solved) return;
     const typed = this.inputs.map((input) => input.value.trim()).filter(Boolean).map(Prediction.number);
-    const none = Boolean(this.none && this.none.checked);
+    const none = Boolean(this.noneBox && this.noneBox.checked);
     if (!typed.length && !none) return;
-    this.attempt = none ? this.labels.no_real_eigenvalue : `${this.symbol} = ${typed.map(Prediction.format).join("; ")}`;
+    this.attempt = none ? this.noneLabel : `${this.symbol} = ${typed.map(Prediction.format).join("; ")}`;
     this.solved = Prediction.matches(typed, none, this.answer);
     this.feedback.textContent = this.solved ? this.labels.correct : this.nudge;
     this.feedback.className = this.solved ? "feedback right" : "feedback";
@@ -61,9 +63,8 @@ class Prediction {
       this.shake();
       return;
     }
-    for (const control of [...this.inputs, this.none, this.button].filter(Boolean)) control.disabled = true;
-    this.headline.hidden = true;
-    this.row.hidden = true;
+    for (const control of [...this.inputs, this.noneBox, this.button].filter(Boolean)) control.disabled = true;
+    for (const part of [this.headline, this.note, this.row]) part.hidden = true;
     this.onRight();
   }
 

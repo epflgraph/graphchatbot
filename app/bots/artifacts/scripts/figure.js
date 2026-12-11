@@ -63,6 +63,8 @@ class Figure {
   // A figure with `whole` set numbers its x-axis only at whole numbers, the only x its points take.
   constructor(viewport, label, { fine = true, margins = true, whole = false } = {}) {
     Object.assign(this, { viewport, fine, margins, whole });
+    // Whether it writes its numbers; a figure hiding a value holds them back until the student works it out.
+    this.showsNumbers = true;
     // How far the plot sits from the canvas's left and bottom edges, measured at each clear.
     this.left = 0;
     this.foot = 0;
@@ -121,6 +123,7 @@ class Figure {
     pen.strokeStyle = this.colour("--line");
     pen.lineWidth = 1;
     pen.stroke();
+    if (!this.showsNumbers) return;
     if (this.margins) this.drawMarginLabels();
     else this.drawAxisLabels(clear);
   }

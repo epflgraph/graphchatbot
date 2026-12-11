@@ -28,5 +28,3 @@ class DiscretePlot extends Plot {
     }
   }
 }
-
-Widget.start(DiscretePlot);

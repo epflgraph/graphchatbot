@@ -59,6 +59,7 @@ class Plot extends Widget {
     legend.append(...this.curves.map(({ chip }) => chip));
     const stage = document.createElement("div");
     stage.append(plot, legend);
+    if (this.prediction) stage.append(this.prediction.element);
     return stage;
   }
 
@@ -109,8 +110,8 @@ class Plot extends Widget {
   /** A guide at the probed value, a dot where it crosses each curve shown, and their values beside it. */
   drawProbe(curves, parameters) {
     const { figure, probed, probe } = this;
-    probe.hidden = probed === null;
-    if (probed === null) return;
+    probe.hidden = probed === null || !figure.showsNumbers;
+    if (probe.hidden) return;
     const { yMin, yMax } = figure.viewport;
     figure.path([[probed, yMin], [probed, yMax]], "--axis", 1, true);
     const values = curves.map((curve) => this.value(curve, parameters, probed));

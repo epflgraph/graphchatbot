@@ -67,12 +67,14 @@ class WidgetPage(Artifact):
 
     spec: dict[str, Any]
     scripts: tuple[str, ...]
+    page_class: str
 
     def _context(self) -> dict[str, Any]:
         all_scripts = self.CORE_SCRIPTS + self.scripts
         return {
             "spec": self.spec,
             "scripts": [self.SCRIPT_SOURCES[script_name] for script_name in all_scripts],
+            "page_class": self.page_class,
         }
 
 
@@ -86,6 +88,8 @@ class WidgetBlock(ResponseBlock):
     MAX_PER_REPLY: ClassVar[int] = 1
     # The scripts that draw this widget, after the page's core ones.
     SCRIPTS: ClassVar[tuple[str, ...]]
+    # The class in those scripts that draws this widget; the page starts it once every script has loaded.
+    PAGE_CLASS: ClassVar[str]
     ANNOUNCEMENT = "status-plotting.md"
     # The words the page writes itself, each in every language a reply can be in.
     LABELS: ClassVar[dict[str, dict[str, str]]] = {
@@ -115,12 +119,37 @@ class WidgetBlock(ResponseBlock):
         return {name: texts[self.lang_code] for name, texts in self.LABELS.items()}
 
     def _context(self) -> dict[str, Any]:
-        page = WidgetPage(spec=self.model_dump(mode="json", exclude={"prediction_question"}), scripts=self.SCRIPTS)
+        page = WidgetPage(
+            spec=self.model_dump(mode="json", exclude={"prediction_question"}),
+            scripts=self.SCRIPTS,
+            page_class=self.PAGE_CLASS,
+        )
         return {
             "prediction_question": self.prediction_question,
             "title": html.escape(self.title),
             "embeds": html.escape(json.dumps([page.render()])),
         }
+
+
+# The answer box's words, shared by every widget that hides a value until the student answers.
+PREDICTION_LABELS = {
+    "check": {"en": "Check", "fr": "Vérifier", "de": "Prüfen", "gsw": "Prüfen", "it": "Verifica"},
+    "correct": {"en": "Correct!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
+    "reveal_note": {
+        "en": "The numbers appear once your answer is right.",
+        "fr": "Les nombres s'affichent dès que ta réponse est juste.",
+        "de": "Die Zahlen erscheinen, sobald deine Antwort stimmt.",
+        "gsw": "Die Zahlen erscheinen, sobald deine Antwort stimmt.",
+        "it": "I numeri compaiono quando la tua risposta è giusta.",
+    },
+    "my_answer": {
+        "en": "my answer:",
+        "fr": "ma réponse :",
+        "de": "meine Antwort:",
+        "gsw": "meine Antwort:",
+        "it": "la mia risposta:",
+    },
+}
 
 
 class Slider(BaseModel):
@@ -173,14 +202,14 @@ class Curve(BaseModel):
 
 
 class PlotBlock(WidgetBlock):
-    """Curves of one variable that sliders reshape; each subclass names the variable and where curves are checked."""
+    """Curves of x, or of the variable a subclass names, that sliders reshape; each leaf asks its question last."""
 
     LABELS = WidgetBlock.LABELS | {
         "play": {"en": "Animate", "fr": "Animer", "de": "Animieren", "gsw": "Animieren", "it": "Avvia animazione"},
         "pause": {"en": "Pause", "fr": "Pause", "de": "Anhalten", "gsw": "Anhalten", "it": "Pausa"},
     }
     # The variable every curve is a function of.
-    VARIABLE: ClassVar[str]
+    VARIABLE: ClassVar[str] = "x"
     MAX_SLIDERS: ClassVar[int] = 3
     MAX_CURVES: ClassVar[int] = 3
     # The operators, constants, functions and partial sum a curve's formula may use, beyond its variable and sliders.
@@ -191,6 +220,8 @@ class PlotBlock(WidgetBlock):
     )
     # A curve must land inside the window at 1 in 8 of the points it's checked at; less, and it's off-screen.
     MIN_SHARE_IN_WINDOW: ClassVar[float] = 1 / 8
+    # Points each curve is checked at, evenly across the window.
+    SAMPLES: ClassVar[int] = 32
 
     type: ResponseBlockType
     title: WidgetTitle
@@ -207,8 +238,17 @@ class PlotBlock(WidgetBlock):
             "a `max`, a `step`, and a `default` that is `min` plus whole steps. Empty when the curves need none."
         ),
     )
-    curves: tuple[Curve, ...] = Field(..., max_length=MAX_CURVES)
-    prediction_question: PredictionQuestion
+    curves: tuple[Curve, ...] = Field(
+        ...,
+        max_length=MAX_CURVES,
+        description=(
+            f"Up to {MAX_CURVES} functions of x, each with a `label` that names it in plain text and an "
+            f"`expression` in Python arithmetic over x and the slider names: {FORMULA_SYNTAX}; for example "
+            "`a * sin(b * x)` or `sum(x**k / factorial(k) for k in range(n + 1))`. Write a jump with `sign`, such as "
+            "`sign(sin(x))` for a square wave, never with `if`. A vertical line such as x = 2 is not a function of x: "
+            "never draw one as a curve, and say it in the text instead."
+        ),
+    )
 
     @model_validator(mode="after")
     def _window_is_ordered(self) -> Self:
@@ -253,7 +293,8 @@ class PlotBlock(WidgetBlock):
     @property
     def _points(self) -> tuple[float, ...]:
         """The values of the variable the curves are checked at, with every slider where it starts."""
-        raise NotImplementedError(f"{type(self).__name__} names no points to check its curves at")
+        step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
+        return tuple(self.x_min + sample * step for sample in range(self.SAMPLES))
 
 
 class ContinuousPlotBlock(PlotBlock):
@@ -262,27 +303,85 @@ class ContinuousPlotBlock(PlotBlock):
     """
 
     SCRIPTS = ("figure.js", "expression.js", "plot.js", "continuous-plot.js")
-    VARIABLE = "x"
-    # Points each curve is checked at, evenly across the x-axis.
-    SAMPLES: ClassVar[int] = 32
+    PAGE_CLASS = "ContinuousPlot"
 
     type: Literal[ResponseBlockType.CONTINUOUS_PLOT]
-    curves: tuple[Curve, ...] = Field(
-        ...,
-        max_length=PlotBlock.MAX_CURVES,
-        description=(
-            f"Up to {PlotBlock.MAX_CURVES} functions of x, each with a `label` that names it in plain text and an "
-            f"`expression` in Python arithmetic over x and the slider names: {PlotBlock.FORMULA_SYNTAX}; for example "
-            "`a * sin(b * x)` or `sum(x**k / factorial(k) for k in range(n + 1))`. Write a jump with `sign`, such as "
-            "`sign(sin(x))` for a square wave, never with `if`. A vertical line such as x = 2 is not a function of x: "
-            "never draw one as a curve, and say it in the text instead."
-        ),
+    prediction_question: PredictionQuestion
+
+
+class HiddenValuePlotBlock(PlotBlock):
+    """An interactive plot of functions of a real x, continuous or not, that the student reshapes with sliders and
+    works out a value of: every number on it, along the axes and under the pointer, stays hidden until the student
+    types the first curve's `unknown` right, so the reply never states that value, not even as an example; the
+    function of the student's exercise is then fine: they still do the computing. Show one whenever the student asks
+    to see, draw or plot a function, their exercise's function included, such as one whose limit, maximum or minimum
+    they are finding: this figure is how you draw one. At most one per reply.
+    """
+
+    SCRIPTS = ("figure.js", "expression.js", "prediction.js", "plot.js", "continuous-plot.js", "hidden-value-plot.js")
+    PAGE_CLASS = "HiddenValuePlot"
+    LABELS = (
+        PlotBlock.LABELS
+        | PREDICTION_LABELS
+        | {
+            "limit_prompt": {
+                "en": "What is the limit?",
+                "fr": "Quelle est la limite ?",
+                "de": "Wie lautet der Grenzwert?",
+                "gsw": "Wie lautet der Grenzwert?",
+                "it": "Qual è il limite?",
+            },
+            "maximum_prompt": {
+                "en": "What is the maximum value?",
+                "fr": "Quelle est la valeur maximale ?",
+                "de": "Wie groß ist der Maximalwert?",
+                "gsw": "Wie gross ist der Maximalwert?",
+                "it": "Qual è il valore massimo?",
+            },
+            "minimum_prompt": {
+                "en": "What is the minimum value?",
+                "fr": "Quelle est la valeur minimale ?",
+                "de": "Wie groß ist der Minimalwert?",
+                "gsw": "Wie gross ist der Minimalwert?",
+                "it": "Qual è il valore minimo?",
+            },
+            "limit_nudge": {
+                "en": "Not quite: follow the curve as x closes in on the point, from both sides.",
+                "fr": "Pas tout à fait : suis la courbe quand x s'approche du point, des deux côtés.",
+                "de": "Noch nicht: Folge der Kurve, während x sich dem Punkt von beiden Seiten nähert.",
+                "gsw": "Noch nicht: Folge der Kurve, während x sich dem Punkt von beiden Seiten nähert.",
+                "it": "Non ancora: segui la curva mentre x si avvicina al punto, da entrambi i lati.",
+            },
+            "maximum_nudge": {
+                "en": "Not quite: look for where the curve stops rising and starts to fall.",
+                "fr": "Pas tout à fait : cherche où la courbe cesse de monter et commence à descendre.",
+                "de": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu steigen und beginnt zu fallen.",
+                "gsw": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu steigen und beginnt zu fallen.",
+                "it": "Non ancora: cerca dove la curva smette di salire e inizia a scendere.",
+            },
+            "minimum_nudge": {
+                "en": "Not quite: look for where the curve stops falling and starts to rise.",
+                "fr": "Pas tout à fait : cherche où la courbe cesse de descendre et commence à monter.",
+                "de": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu fallen und beginnt zu steigen.",
+                "gsw": "Noch nicht: Such die Stelle, an der die Kurve aufhört zu fallen und beginnt zu steigen.",
+                "it": "Non ancora: cerca dove la curva smette di scendere e inizia a salire.",
+            },
+        }
     )
 
-    @property
-    def _points(self) -> tuple[float, ...]:
-        step = (self.x_max - self.x_min) / (self.SAMPLES - 1)
-        return tuple(self.x_min + sample * step for sample in range(self.SAMPLES))
+    type: Literal[ResponseBlockType.CONTINUOUS_PLOT]
+    unknown: Literal["limit", "maximum", "minimum"] = Field(
+        ...,
+        description=(
+            "What the student works out about the first curve and types before the figure shows any number: its "
+            "limit at `at`, or the maximum or minimum it reaches near `at`; the one their exercise asks for, if any."
+        ),
+    )
+    at: Finite = Field(
+        ...,
+        description="The x the limit is taken at, or near which the maximum or minimum is reached, inside the window.",
+    )
+    prediction_question: PredictionQuestion
 
 
 class DiscretePlotBlock(PlotBlock):
@@ -292,6 +391,7 @@ class DiscretePlotBlock(PlotBlock):
     """
 
     SCRIPTS = ("figure.js", "expression.js", "plot.js", "discrete-plot.js")
+    PAGE_CLASS = "DiscretePlot"
     VARIABLE = "n"
     # Most values of n a window holds, so each stem stands apart.
     MAX_WINDOW_VALUES: ClassVar[int] = 100
@@ -313,6 +413,7 @@ class DiscretePlotBlock(PlotBlock):
             "example `a**n` or `sum(1 / k**2 for k in range(1, n + 1))`. Write a jump with `sign`, never with `if`."
         ),
     )
+    prediction_question: PredictionQuestion
 
     @field_validator("x_min", "x_max")
     @classmethod
@@ -437,6 +538,7 @@ class LinearMapBlock(Matrix2x2Block):
     """
 
     SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
+    PAGE_CLASS = "LinearMap"
 
     prediction_question: PredictionQuestion
 
@@ -453,47 +555,43 @@ class TargetLinearMapBlock(Matrix2x2Block):
     """
 
     SCRIPTS = ("figure.js", "matrix.js", "prediction.js", "linear-map.js")
+    PAGE_CLASS = "LinearMap"
     # Where the sliders open; the model's entries become the target.
     IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
-    LABELS = Matrix2x2Block.LABELS | {
-        "determinant_prompt": {
-            "en": "What is det A?",
-            "fr": "Que vaut det A ?",
-            "de": "Wie groß ist det A?",
-            "gsw": "Wie gross ist det A?",
-            "it": "Quanto vale det A?",
-        },
-        "eigenvalues_prompt": {
-            "en": "What are the real eigenvalues of A?",
-            "fr": "Quelles sont les valeurs propres réelles de A ?",
-            "de": "Welche reellen Eigenwerte hat A?",
-            "gsw": "Welche reellen Eigenwerte hat A?",
-            "it": "Quali sono gli autovalori reali di A?",
-        },
-        "check": {"en": "Check", "fr": "Vérifier", "de": "Prüfen", "gsw": "Prüfen", "it": "Verifica"},
-        "determinant_nudge": {
-            "en": "Not quite: look at the area of the parallelogram Ae₁ and Ae₂ span.",
-            "fr": "Pas tout à fait : regarde l'aire du parallélogramme formé par Ae₁ et Ae₂.",
-            "de": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
-            "gsw": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
-            "it": "Non ancora: guarda l'area del parallelogramma formato da Ae₁ e Ae₂.",
-        },
-        "eigenvalues_nudge": {
-            "en": "Not quite: look for the directions A only stretches.",
-            "fr": "Pas tout à fait : cherche les directions que A ne fait qu'étirer.",
-            "de": "Noch nicht: Such die Richtungen, die A nur streckt.",
-            "gsw": "Noch nicht: Such die Richtungen, die A nur streckt.",
-            "it": "Non ancora: cerca le direzioni che A si limita ad allungare.",
-        },
-        "correct": {"en": "Correct!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
-        "my_answer": {
-            "en": "my answer:",
-            "fr": "ma réponse :",
-            "de": "meine Antwort:",
-            "gsw": "meine Antwort:",
-            "it": "la mia risposta:",
-        },
-    }
+    LABELS = (
+        Matrix2x2Block.LABELS
+        | PREDICTION_LABELS
+        | {
+            "determinant_prompt": {
+                "en": "What is det A?",
+                "fr": "Que vaut det A ?",
+                "de": "Wie groß ist det A?",
+                "gsw": "Wie gross ist det A?",
+                "it": "Quanto vale det A?",
+            },
+            "eigenvalues_prompt": {
+                "en": "What are the real eigenvalues of A?",
+                "fr": "Quelles sont les valeurs propres réelles de A ?",
+                "de": "Welche reellen Eigenwerte hat A?",
+                "gsw": "Welche reellen Eigenwerte hat A?",
+                "it": "Quali sono gli autovalori reali di A?",
+            },
+            "determinant_nudge": {
+                "en": "Not quite: look at the area of the parallelogram Ae₁ and Ae₂ span.",
+                "fr": "Pas tout à fait : regarde l'aire du parallélogramme formé par Ae₁ et Ae₂.",
+                "de": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
+                "gsw": "Noch nicht: Schau dir die Fläche des Parallelogramms aus Ae₁ und Ae₂ an.",
+                "it": "Non ancora: guarda l'area del parallelogramma formato da Ae₁ e Ae₂.",
+            },
+            "eigenvalues_nudge": {
+                "en": "Not quite: look for the directions A only stretches.",
+                "fr": "Pas tout à fait : cherche les directions que A ne fait qu'étirer.",
+                "de": "Noch nicht: Such die Richtungen, die A nur streckt.",
+                "gsw": "Noch nicht: Such die Richtungen, die A nur streckt.",
+                "it": "Non ancora: cerca le direzioni che A si limita ad allungare.",
+            },
+        }
+    )
 
     unknown: Literal["determinant", "eigenvalues"] = Field(
         ...,

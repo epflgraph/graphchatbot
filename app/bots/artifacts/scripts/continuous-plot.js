@@ -6,5 +6,3 @@ class ContinuousPlot extends Plot {
     figure.line(xs.map((across) => [across, this.value(curve, parameters, across)]), curve.index);
   }
 }
-
-Widget.start(ContinuousPlot);

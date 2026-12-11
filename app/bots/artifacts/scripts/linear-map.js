@@ -299,12 +299,6 @@ class LinearMap extends Widget {
     return new Prediction({ labels, prompt, nudge, symbol: "λ", fields: 2, none, answer, onRight });
   }
 
-  /** The slider states, then the student's last answer, if any, for the ask button. */
-  details() {
-    const attempt = this.prediction && this.prediction.attempt;
-    return attempt ? [...super.details(), `${this.spec.labels.my_answer} ${attempt}`] : super.details();
-  }
-
   /** The numbers shown so far, the determinant then the real eigenvalues, each as the readout writes it. */
   readings(determinant, pairs) {
     // Rounding leaves a zero as a speck such as 1e-17, or as -0: both print as 0.
@@ -317,5 +311,3 @@ class LinearMap extends Widget {
     return LinearMap.NUMBERS.filter((name) => this.shown.has(name)).map((name) => parts[name]);
   }
 }
-
-Widget.start(LinearMap);
