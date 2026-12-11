@@ -49,7 +49,7 @@ class WidgetPage(Artifact):
     TEMPLATE_NAME = "widget-page.html"
     SCRIPT_DIR: ClassVar[Path] = Path(__file__).parent / "scripts"
     # The scripts every widget runs on, before its own.
-    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "slider.js", "widget.js")
+    CORE_SCRIPTS: ClassVar[tuple[str, ...]] = ("frame.js", "icon.js", "slider.js", "widget.js")
 
     spec: dict[str, Any]
     scripts: tuple[str, ...]
@@ -81,6 +81,13 @@ class WidgetBlock(ResponseBlock):
             "de": "Frage dazu stellen",
             "gsw": "Frage dazu stellen",
             "it": "Fai una domanda",
+        },
+        "reset": {
+            "en": "Reset",
+            "fr": "Réinitialiser",
+            "de": "Zurücksetzen",
+            "gsw": "Zurücksetzen",
+            "it": "Ripristina",
         },
     }
 
@@ -143,6 +150,10 @@ class FunctionPlotBlock(WidgetBlock):
     """
 
     SCRIPTS = ("figure.js", "expression.js", "function-plot.js")
+    LABELS = WidgetBlock.LABELS | {
+        "play": {"en": "Animate", "fr": "Animer", "de": "Animieren", "gsw": "Animieren", "it": "Avvia animazione"},
+        "pause": {"en": "Pause", "fr": "Pause", "de": "Anhalten", "gsw": "Anhalten", "it": "Pausa"},
+    }
     # The variable every curve is a function of.
     VARIABLE: ClassVar[str] = "x"
     MAX_SLIDERS: ClassVar[int] = 3
@@ -234,11 +245,26 @@ class Matrix2x2Block(WidgetBlock):
     ENTRY_RANGE: ClassVar[str] = f"from -{MAX_ENTRY_VALUE} to {MAX_ENTRY_VALUE} in steps of {ENTRY_STEP}"
     LABELS = WidgetBlock.LABELS | {
         "goal_prefix": {
-            "en": "Slide until",
-            "fr": "Fais glisser les curseurs jusqu'à",
-            "de": "Verschiebe die Regler, bis",
-            "gsw": "Verschiebe die Regler, bis",
-            "it": "Sposta i cursori finché",
+            "en": "Adjust A until",
+            "fr": "Ajuste A jusqu'à obtenir",
+            "de": "Ändere A, bis",
+            "gsw": "Ändere A, bis",
+            "it": "Modifica A fino a ottenere",
+        },
+        "target": {"en": "target", "fr": "cible", "de": "Ziel", "gsw": "Ziel", "it": "obiettivo"},
+        "on_target": {
+            "en": "On target",
+            "fr": "Cible atteinte",
+            "de": "Ziel erreicht",
+            "gsw": "Ziel erreicht",
+            "it": "Obiettivo raggiunto",
+        },
+        "drag_hint": {
+            "en": "Drag the arrow tips, or use the sliders",
+            "fr": "Déplace les pointes des flèches ou les curseurs",
+            "de": "Zieh die Pfeilspitzen oder nutze die Regler",
+            "gsw": "Zieh die Pfeilspitzen oder nutze die Regler",
+            "it": "Trascina le punte delle frecce o usa i cursori",
         },
         "unit_circle": {
             "en": "unit circle under A",
@@ -352,7 +378,7 @@ class TargetLinearMapBlock(Matrix2x2Block):
             "gsw": "Noch nicht: Such die Richtungen, die A nur streckt.",
             "it": "Non ancora: cerca le direzioni che A si limita ad allungare.",
         },
-        "correct": {"en": "Right!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
+        "correct": {"en": "Correct!", "fr": "Exact !", "de": "Richtig!", "gsw": "Richtig!", "it": "Giusto!"},
         "my_answer": {
             "en": "my answer:",
             "fr": "ma réponse :",

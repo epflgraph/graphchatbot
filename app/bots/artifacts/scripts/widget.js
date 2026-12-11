@@ -15,9 +15,14 @@ class Widget {
     this.sliders = [];
   }
 
-  /** Builds the widget into `root`, draws it, and keeps the frame its height. */
+  /** Builds the widget into `root`: a header with a reset, the stage, the sliders and the ask button. */
   mount(root) {
+    const { labels } = this.spec;
+    const head = Object.assign(document.createElement("header"), { className: "head" });
     const title = Object.assign(document.createElement("h1"), { textContent: this.spec.title });
+    const reset = Icon.button("reset", labels.reset);
+    reset.addEventListener("click", () => this.reset());
+    head.append(title, reset);
     const controls = Object.assign(document.createElement("fieldset"), { className: "controls" });
     controls.dataset.layout = this.constructor.LAYOUT;
     controls.append(...this.sliders.map((slider) => slider.element));
@@ -25,12 +30,23 @@ class Widget {
     const ask = Object.assign(document.createElement("button"), {
       type: "button",
       className: "ask",
-      textContent: this.spec.labels.ask_button,
+      textContent: labels.ask_button,
     });
+    ask.prepend(Icon.svg("ask"));
     ask.addEventListener("click", () => this.frame.ask(this.question()));
-    root.append(title, this.stage(), controls, ask);
+    root.append(head, this.stage(), this.controlsView(controls), ask);
     this.draw();
     this.frame.followHeight();
+  }
+
+  /** The sliders as they sit under the stage; a figure may set them in a shape of its own. */
+  controlsView(controls) {
+    return controls;
+  }
+
+  /** Puts every slider back where it started. */
+  reset() {
+    for (const slider of this.sliders) slider.reset();
   }
 
   /** What the ask button puts in the chat box: the title, then the widget's state. */
