@@ -82,17 +82,17 @@ hidden_value_plot:
     gsw: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von beiden Seiten nähert."
     it: "Non ancora: cerca a cosa tende la funzione quando x si avvicina al punto, da entrambi i lati."
   maximum_nudge:
-    en: "Not quite: work out where the function stops rising and starts to fall."
-    fr: "Pas tout à fait : cherche où la fonction cesse de monter et commence à descendre."
-    de: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu steigen und beginnt zu fallen."
-    gsw: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu steigen und beginnt zu fallen."
-    it: "Non ancora: cerca dove la funzione smette di salire e inizia a scendere."
+    en: "Not quite: work out where the function stops rising and starts to fall, then its value there."
+    fr: "Pas tout à fait : cherche où la fonction cesse de monter et commence à descendre, puis calcule sa valeur en ce point."
+    de: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu steigen und beginnt zu fallen, und berechne dort ihren Wert."
+    gsw: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu steigen und beginnt zu fallen, und berechne dort ihren Wert."
+    it: "Non ancora: cerca dove la funzione smette di salire e inizia a scendere, poi calcola il suo valore in quel punto."
   minimum_nudge:
-    en: "Not quite: work out where the function stops falling and starts to rise."
-    fr: "Pas tout à fait : cherche où la fonction cesse de descendre et commence à monter."
-    de: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu fallen und beginnt zu steigen."
-    gsw: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu fallen und beginnt zu steigen."
-    it: "Non ancora: cerca dove la funzione smette di scendere e inizia a salire."
+    en: "Not quite: work out where the function stops falling and starts to rise, then its value there."
+    fr: "Pas tout à fait : cherche où la fonction cesse de descendre et commence à monter, puis calcule sa valeur en ce point."
+    de: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu fallen und beginnt zu steigen, und berechne dort ihren Wert."
+    gsw: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu fallen und beginnt zu steigen, und berechne dort ihren Wert."
+    it: "Non ancora: cerca dove la funzione smette di scendere e inizia a salire, poi calcola il suo valore in quel punto."
 matrix:
   goal_prefix:
     en: "Adjust A until"
