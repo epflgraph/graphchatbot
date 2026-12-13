@@ -7,11 +7,11 @@ class Prediction {
 
   /**
    * `answer` is the true values, `fields` how many boxes to offer, `none` the label of a box to tick when there is no
-   * value at all, `symbol` how an answer is written back, `note` what waits for the answer, and `onRight` what happens
-   * once the student gets it.
+   * value at all, `symbol` how an answer is written back, `note` what waits for the answer, `answerView` what shows the
+   * answer once right in place of a chip per value (optional), and `onRight` what happens once the student gets it.
    */
-  constructor({ labels, prompt, nudge, symbol, fields, none, answer, note, onRight }) {
-    Object.assign(this, { labels, nudge, symbol, answer, onRight, noneLabel: none });
+  constructor({ labels, prompt, nudge, symbol, fields, none, answer, note, answerView = null, onRight }) {
+    Object.assign(this, { labels, nudge, symbol, answer, answerView, onRight, noneLabel: none });
     this.solved = false;
     this.attempt = null;
     this.inputs = Array.from({ length: fields }, () =>
@@ -24,7 +24,7 @@ class Prediction {
       textContent: labels.check,
     });
     this.feedback = Object.assign(document.createElement("p"), { className: "feedback" });
-    // Once right, the answer stays on show: a chip for each value.
+    // Once right, the answer stays on show: in the owner's own view, or as a chip for each value.
     this.solution = Object.assign(document.createElement("div"), { className: "solution", hidden: true });
     this.headline = Object.assign(document.createElement("p"), { className: "prompt" });
     this.headline.append(Icon.svg("lock"), Object.assign(document.createElement("span"), { textContent: prompt }));
@@ -89,7 +89,7 @@ class Prediction {
     for (const control of [...this.inputs, this.noneBox, this.button].filter(Boolean)) control.disabled = true;
     for (const part of [this.headline, this.note, this.row]) part.hidden = true;
     const chip = (text) => Object.assign(document.createElement("span"), { textContent: text });
-    this.solution.replaceChildren(...this.answerTexts().map(chip));
+    this.solution.replaceChildren(...(this.answerView ? [this.answerView] : this.answerTexts().map(chip)));
     this.solution.hidden = false;
     this.onRight();
   }

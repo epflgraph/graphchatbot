@@ -137,6 +137,18 @@ matrix:
     gsw: "kein reeller Eigenwert"
     it: "nessun autovalore reale"
 target_linear_map:
+  exercise:
+    en: "Exercise"
+    fr: "Exercice"
+    de: "Aufgabe"
+    gsw: "Aufgabe"
+    it: "Esercizio"
+  your_matrix:
+    en: "Your A"
+    fr: "Ton A"
+    de: "Dein A"
+    gsw: "Dein A"
+    it: "La tua A"
   determinant_prompt:
     en: "What is det A?"
     fr: "Que vaut det A ?"
