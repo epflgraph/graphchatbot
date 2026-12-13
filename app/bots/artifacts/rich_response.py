@@ -76,7 +76,8 @@ class ResponseBlockType(StrEnum):
     COLLAPSIBLE = "collapsible"
     HINT = "hint"
     VIDEO = "video"
-    FUNCTION_PLOT = "function_plot"
+    CONTINUOUS_PLOT = "continuous_plot"
+    DISCRETE_PLOT = "discrete_plot"
     LINEAR_MAP = "linear_map"
 
 

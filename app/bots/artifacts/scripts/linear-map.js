@@ -48,6 +48,92 @@ class Grip {
   }
 }
 
+/** What a solved exercise keeps on show: its answer, beside the same number for A as the sliders stand. */
+class Comparison {
+  // Room for the widest number the sliders can give A, such as −0.06808, in widths of the letter M.
+  static NUMBER_ROOM = "4em";
+
+  /** `value` in a room of fixed width: the formula keeps one width, so, centred, its words never shift. */
+  static steadyNumber(value) {
+    return Formula.room(Comparison.NUMBER_ROOM, Formula.number(value));
+  }
+
+  /** `target` is the exercise's matrix; each kind of number writes both sides with its own `formula`. */
+  constructor(target, labels) {
+    this.labels = labels;
+    const exercise = Comparison.side("side exercise", labels.exercise);
+    exercise.append(Comparison.formulaBox(this.answerFormula(target)));
+    this.live = Comparison.formulaBox();
+    // The mark keeps its room while it waits, so reaching the target never moves anything else.
+    const status = Object.assign(document.createElement("span"), { className: "status" });
+    status.append(Icon.svg("check"), labels.on_target);
+    this.yours = Comparison.side("side", labels.your_matrix);
+    this.yours.append(this.live, status);
+    this.element = Object.assign(document.createElement("div"), { className: "comparison" });
+    this.element.append(exercise, this.yours);
+  }
+
+  /** One side, its caption on top. */
+  static side(className, caption) {
+    const side = Object.assign(document.createElement("div"), { className });
+    side.append(Object.assign(document.createElement("span"), { className: "caption", textContent: caption }));
+    return side;
+  }
+
+  /** The box a side's formula sits in, at one height on both sides. */
+  static formulaBox(...formulas) {
+    const box = Object.assign(document.createElement("div"), { className: "formula" });
+    box.append(...formulas);
+    return box;
+  }
+
+  /** The number asked for, of the exercise's matrix, written out. */
+  answerFormula(target) {
+    return this.formula(Formula.matrix(target), target, Formula.number);
+  }
+
+  /** The same number of the sliders' A: as A changes, only the digits move. */
+  liveFormula(matrix) {
+    return this.formula(Formula.name("A"), matrix, Comparison.steadyNumber);
+  }
+
+  /** Writes the number out for `matrix`, the sliders' A, and marks it once A stands on the exercise's matrix. */
+  update(matrix, onTarget) {
+    this.live.replaceChildren(this.liveFormula(matrix));
+    this.yours.className = onTarget ? "side on-target" : "side";
+  }
+}
+
+/** The determinant: the exercise's on one side, and A's on the other. */
+class DeterminantComparison extends Comparison {
+  /** "det", upright, and a thin space before what it is of. */
+  static det() {
+    return [Formula.name("det"), Formula.space("0.2em")];
+  }
+
+  /** `det … = …`, of `matrix` as `subject` names it, its value written by `number`. */
+  formula(subject, matrix, number) {
+    const value = number(LinearMap.cleaned(matrix.determinant));
+    return Formula.math(...DeterminantComparison.det(), subject, Formula.operator("="), value);
+  }
+}
+
+/** The real eigenvalues: the exercise's matrix and its eigenvalues, then A and its own. */
+class EigenvaluesComparison extends Comparison {
+  /** `… : λ₁ = …` over `λ₂ = …`, of `matrix` as `subject` names it, each value written by `number`. */
+  formula(subject, matrix, number) {
+    return Formula.math(subject, Formula.operator(":"), Formula.space("0.5em"), this.eigenvalues(matrix, number));
+  }
+
+  /** `λ₁ = 1` over `λ₂ = 3`, from the smallest, a repeated one as plain `λ = 2`, or the words for none. */
+  eigenvalues(matrix, number) {
+    const values = LinearMap.eigenvalues(matrix.eigenpairs());
+    if (!values.length) return Formula.words(this.labels.no_real_eigenvalue);
+    const name = (position) => (values.length > 1 ? Formula.subscript("λ", position + 1) : Formula.name("λ"));
+    return Formula.rows(...values.map((value, position) => [name(position), Formula.operator("="), number(value)]));
+  }
+}
+
 /** A 2×2 matrix the student edits with its sliders or by dragging Ae₁ and Ae₂, drawn acting on the plane. */
 class LinearMap extends Widget {
   static LAYOUT = "matrix";
@@ -62,6 +148,8 @@ class LinearMap extends Widget {
   static NUMBERS = ["determinant", "eigenvalues"];
   // What working out each unknown shows: the eigenvalues give the determinant too, as their product.
   static REVEALS = { determinant: ["determinant"], eigenvalues: ["determinant", "eigenvalues"] };
+  // How a solved exercise shows each unknown beside the same number for A.
+  static COMPARISONS = { determinant: DeterminantComparison, eigenvalues: EigenvaluesComparison };
   // The entries of each column of A, top then bottom: the column that sends e₁, then the one that sends e₂.
   static COLUMNS = [["a11", "a21"], ["a12", "a22"]];
   static SUBSCRIPTS = ["₁", "₂"];
@@ -87,10 +175,13 @@ class LinearMap extends Widget {
     const farthest = Math.max(...lengths);
     this.reach = Math.max(LinearMap.MIN_REACH, LinearMap.MARGIN * farthest);
     this.figure = new Figure(Viewport.around(this.reach, 16 / 9), spec.title, { fine: false, margins: false });
-    this.readout = Object.assign(document.createElement("div"), { className: "readout" });
     this.goal = this.target ? this.goalView(this.target) : null;
     // On a hinting bot the student works the target out first: until then the figure shows no number.
-    this.prediction = this.target && spec.unknown ? this.predictionFor(spec.unknown, this.target) : null;
+    const unknown = this.target && spec.unknown;
+    // Once right, the answer stays beside the same number for A: that is the exercise's readout.
+    this.comparison = unknown ? new LinearMap.COMPARISONS[unknown](this.target, spec.labels) : null;
+    this.prediction = unknown ? this.predictionFor(unknown, this.target) : null;
+    this.readout = unknown ? null : Object.assign(document.createElement("div"), { className: "readout" });
     this.shown = new Set(this.prediction ? [] : LinearMap.NUMBERS);
     this.grips = LinearMap.COLUMNS.map(
       (_, column) =>
@@ -163,8 +254,7 @@ class LinearMap extends Widget {
     const hint = Object.assign(document.createElement("span"), { className: "hint", textContent: labels.drag_hint });
     legend.append(...[this.targetEntry, this.eigenvectorsEntry].filter(Boolean), hint);
     const numbers = Object.assign(document.createElement("div"), { className: "numbers" });
-    if (this.prediction) numbers.append(this.prediction.element);
-    numbers.append(this.readout);
+    numbers.append(this.prediction ? this.prediction.element : this.readout);
     const stage = document.createElement("div");
     if (this.goal) stage.append(this.goal);
     stage.append(plot, legend, numbers);
@@ -204,16 +294,21 @@ class LinearMap extends Widget {
     figure.finish([...tips.map((tip) => figure.pixel(tip)), ...names]);
     tips.forEach((tip, column) => this.drawTip(tip, column, names[column]));
     this.grips.forEach((grip, column) => grip.place(tips[column]));
-    const readings = this.readings(matrix.determinant, pairs);
-    this.readout.replaceChildren(
-      ...readings.map((text) => Object.assign(document.createElement("span"), { className: "reading-chip", textContent: text })),
-    );
-    this.readout.hidden = readings.length === 0;
+    if (this.comparison) this.comparison.update(matrix, onTarget);
+    else this.readOut(this.readings(matrix.determinant, pairs));
     this.eigenvectorsEntry.hidden = !this.shown.has("eigenvalues");
     if (this.goal) {
       this.status.hidden = !onTarget;
       this.targetEntry.hidden = onTarget;
     }
+  }
+
+  /** Shows `readings` under the figure, one chip each. */
+  readOut(readings) {
+    const chip = (text) =>
+      Object.assign(document.createElement("span"), { className: "reading-chip", textContent: text });
+    this.readout.replaceChildren(...readings.map(chip));
+    this.readout.hidden = readings.length === 0;
   }
 
   /** Where the target sends the circle and the basis, dashed, with a ring where each tip should land. */
@@ -286,36 +381,45 @@ class LinearMap extends Widget {
   /** What the student works out about the `target` before any number shows: its determinant or its eigenvalues. */
   predictionFor(unknown, target) {
     const { labels } = this.spec;
+    const note = labels.reveal_note;
     const onRight = () => {
       this.shown = new Set(LinearMap.REVEALS[unknown]);
       this.draw();
     };
+    const shared = { labels, note, answerView: this.comparison.element, onRight };
     if (unknown === "determinant") {
       const [prompt, nudge, answer] = [labels.determinant_prompt, labels.determinant_nudge, [target.determinant]];
-      return new Prediction({ labels, prompt, nudge, symbol: "det A", fields: 1, none: null, answer, onRight });
+      return new Prediction({ ...shared, prompt, nudge, symbol: "det A", fields: 1, none: null, answer });
     }
     const answer = [...new Set(target.eigenpairs().map(({ value }) => value))];
     const [prompt, nudge, none] = [labels.eigenvalues_prompt, labels.eigenvalues_nudge, labels.no_real_eigenvalue];
-    return new Prediction({ labels, prompt, nudge, symbol: "λ", fields: 2, none, answer, onRight });
+    return new Prediction({ ...shared, prompt, nudge, symbol: "λ", fields: 2, none, answer });
   }
 
-  /** The slider states, then the student's last answer, if any, for the ask button. */
-  details() {
-    const attempt = this.prediction && this.prediction.attempt;
-    return attempt ? [...super.details(), `${this.spec.labels.my_answer} ${attempt}`] : super.details();
+  /** `value` with the speck rounding leaves of a zero, such as 1e-17 or -0, put back to 0. */
+  static cleaned(value) {
+    return Math.abs(value) < Matrix2x2.TOLERANCE ? 0 : value;
   }
 
-  /** The numbers shown so far, the determinant then the real eigenvalues, each as the readout writes it. */
+  /** The real eigenvalues in `pairs` from the smallest, two that print alike counted once. */
+  static eigenvalues(pairs) {
+    const values = pairs.map(({ value }) => LinearMap.cleaned(value));
+    const byPrint = new Map(values.map((value) => [Slider.NUMBER.format(value), value]));
+    return [...byPrint.values()].sort((first, second) => first - second);
+  }
+
+  /** The numbers shown so far, one chip each: the determinant, then each real eigenvalue from the smallest. */
   readings(determinant, pairs) {
-    // Rounding leaves a zero as a speck such as 1e-17, or as -0: both print as 0.
-    const number = (value) => Slider.NUMBER.format(Math.abs(value) < Matrix2x2.TOLERANCE ? 0 : value);
-    const values = [...new Set(pairs.map(({ value }) => number(value)))];
+    const number = (value) => Slider.NUMBER.format(LinearMap.cleaned(value));
+    const values = LinearMap.eigenvalues(pairs).map(number);
+    // Two eigenvalues are told apart as λ₁ and λ₂, as the answer boxes name them; a repeated one is plain λ.
+    const name = (position) => (values.length > 1 ? `λ${LinearMap.SUBSCRIPTS[position]}` : "λ");
     const parts = {
-      determinant: `det A = ${number(determinant)}`,
-      eigenvalues: values.length ? `λ = ${values.join(", ")}` : this.spec.labels.no_real_eigenvalue,
+      determinant: [`det A = ${number(determinant)}`],
+      eigenvalues: values.length
+        ? values.map((value, position) => `${name(position)} = ${value}`)
+        : [this.spec.labels.no_real_eigenvalue],
     };
-    return LinearMap.NUMBERS.filter((name) => this.shown.has(name)).map((name) => parts[name]);
+    return LinearMap.NUMBERS.filter((part) => this.shown.has(part)).flatMap((part) => parts[part]);
   }
 }
-
-Widget.start(LinearMap);

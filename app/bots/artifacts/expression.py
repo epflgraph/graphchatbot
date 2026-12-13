@@ -1,4 +1,5 @@
 import ast
+import keyword
 import math
 import operator
 from collections.abc import Mapping
@@ -23,6 +24,16 @@ def _factorial(num: float, max: int) -> float:
     if num > max:
         raise OverflowError(f"{num}! is past what a float holds")
     return math.prod(range(2, int(num) + 1), start=1.0)
+
+
+def _floor_division(num: float, divisor: float) -> float:
+    """`num // divisor` as the floor of the quotient, as `scripts/expression.js` computes it, never Python's `//`."""
+    return float(math.floor(num / divisor))
+
+
+def _sign(num: float) -> float:
+    """-1, 0 or 1 as `num` is negative, zero or positive, keeping a zero's sign and NaN, as `Math.sign` does."""
+    return num if num == 0 or math.isnan(num) else math.copysign(1.0, num)
 
 
 @dataclass(frozen=True)
@@ -139,18 +150,20 @@ class Expression:
         "log": math.log,
         "sqrt": math.sqrt,
         "abs": abs,
+        "sign": _sign,
         "factorial": partial(_factorial, max=MAX_FACTORIAL),
     }
     # The names a partial sum is written with.
     SUM_NAMES = frozenset({"sum", "range"})
-    # Names a formula already gives a meaning to.
-    RESERVED_NAMES = frozenset(CONSTANTS) | frozenset(FUNCTIONS) | SUM_NAMES
+    # Names a formula already gives a meaning to, and Python's keywords, which it can't read as names.
+    RESERVED_NAMES = frozenset(CONSTANTS) | frozenset(FUNCTIONS) | SUM_NAMES | frozenset(keyword.kwlist)
     # The operation each arithmetic operator stands for.
     BINARY_OPERATIONS = {
         ast.Add: "add",
         ast.Sub: "sub",
         ast.Mult: "mul",
         ast.Div: "div",
+        ast.FloorDiv: "floordiv",
         ast.Pow: "pow",
     }
 
@@ -236,6 +249,7 @@ OPERATIONS = {
     "sub": operator.sub,
     "mul": operator.mul,
     "div": operator.truediv,
+    "floordiv": _floor_division,
     "pow": math.pow,
     "neg": operator.neg,
     **Expression.FUNCTIONS,

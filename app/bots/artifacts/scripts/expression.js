@@ -3,6 +3,13 @@ class Expression {
   // Twins of `Sum.MAX_TERMS` and `Expression.MAX_FACTORIAL` in `expression.py`: change both together.
   static MAX_TERMS = 60;
   static MAX_FACTORIAL = 170;
+  // How far from the point the curve is read, on each side, to find its limit.
+  // Uneven, so a curve that wiggles can't fool it.
+  static LIMIT_NEIGHBORHOOD = [1e-4, 7e-5, 3.7e-5, 1.3e-5];
+  // How far a reading may stray from the straight line through all of them; any further, and there is no limit.
+  static LIMIT_TOLERANCE = 0.01;
+  // How many evenly spaced points a maximum or minimum is searched among.
+  static EXTREMUM_SAMPLES = 2001;
 
   // Twin of `OPERATIONS` in `expression.py`, which validates the block before it is sent: change both together.
   static OPERATIONS = {
@@ -10,6 +17,7 @@ class Expression {
     sub: (left, right) => left - right,
     mul: (left, right) => left * right,
     div: (left, right) => left / right,
+    floordiv: (left, right) => Math.floor(left / right),
     pow: Math.pow,
     neg: (value) => -value,
     sin: Math.sin,
@@ -25,6 +33,7 @@ class Expression {
     log: Math.log,
     sqrt: Math.sqrt,
     abs: Math.abs,
+    sign: Math.sign,
     factorial: (num) => Expression.factorial(num),
   };
 
@@ -43,6 +52,62 @@ class Expression {
     const [name, ...operands] = node;
     if (name === "sum") return Expression.sum(operands, values);
     return Expression.OPERATIONS[name](...operands.map((operand) => Expression.evaluate(operand, values)));
+  }
+
+  /** The limit as `variable` tends to `at`; NaN when the readings either side of it don't lie on one line. */
+  limit(values, variable, at) {
+    const offsets = Expression.LIMIT_NEIGHBORHOOD.flatMap((distance) => [-1, 1].map((side) => side * distance));
+    const readings = offsets.map((offset) => this.at({ ...values, [variable]: at + offset }));
+    if (!readings.every(Number.isFinite)) return NaN;
+    const sum = (terms) => terms.reduce((total, term) => total + term, 0);
+    // The straight line through the readings, so a steep curve that settles still passes.
+    const height = sum(readings) / readings.length;
+    const slope =
+      sum(offsets.map((offset, offsetIdx) => offset * readings[offsetIdx])) /
+      sum(offsets.map((offset) => offset * offset));
+    const fits = readings.every(
+      (reading, readingIdx) => Math.abs(reading - height - slope * offsets[readingIdx]) <= Expression.LIMIT_TOLERANCE,
+    );
+    // The value comes from the two closest readings, which a cusp such as √|x| bends least.
+    const closest = Math.min(...Expression.LIMIT_NEIGHBORHOOD);
+    const nearest = readings.filter((_, readingIdx) => Math.abs(offsets[readingIdx]) === closest);
+    return fits ? sum(nearest) / nearest.length : NaN;
+  }
+
+  /** The local maximum reached by walking uphill from `near`, between `start` and `stop`; NaN at either edge. */
+  maximumNear(values, variable, near, start, stop) {
+    return this.peakNear(values, variable, near, start, stop, 1);
+  }
+
+  /** The local minimum reached by walking downhill from `near`, between `start` and `stop`; NaN at either edge. */
+  minimumNear(values, variable, near, start, stop) {
+    return this.peakNear(values, variable, near, start, stop, -1);
+  }
+
+  /** Where a walk from `near` stops, uphill or down by `direction`; NaN at an edge or beside a gap. */
+  peakNear(values, variable, near, start, stop, direction) {
+    const lastIdx = Expression.EXTREMUM_SAMPLES - 1;
+    const spacing = (stop - start) / lastIdx;
+    // Flipped upside down for a minimum, so the same uphill walk finds it.
+    const heights = Array.from({ length: lastIdx + 1 }, (_, sampleIdx) =>
+      direction * this.at({ ...values, [variable]: start + sampleIdx * spacing }),
+    );
+    let currentIdx = Math.min(Math.max(Math.floor((near - start) / spacing + 0.5), 0), lastIdx);
+    while (0 < currentIdx && currentIdx < lastIdx) {
+      const nextIdx = heights[currentIdx + 1] > heights[currentIdx - 1] ? currentIdx + 1 : currentIdx - 1;
+      if (!(heights[nextIdx] > heights[currentIdx])) {
+        return direction * Expression.parabolaTop(...heights.slice(currentIdx - 1, currentIdx + 2));
+      }
+      currentIdx = nextIdx;
+    }
+    return NaN;
+  }
+
+  /** The top of the parabola through three evenly spaced heights, the middle one highest; NaN if one is missing. */
+  static parabolaTop(before, peak, after) {
+    if (![before, peak, after].every(Number.isFinite)) return NaN;
+    const [rise, curvature] = [after - before, before - 2 * peak + after];
+    return curvature < 0 ? peak - (rise * rise) / (8 * curvature) : peak;
   }
 
   /** `term` added up for each whole `index` from `start` up to, not including, `stop`; NaN past the caps. */

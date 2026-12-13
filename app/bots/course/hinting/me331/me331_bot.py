@@ -2,7 +2,10 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from app.bots.course.hinting.hinting_bot import HintingCourseBot
+from app.bots.artifacts.linear_map import TargetLinearMapBlock
+from app.bots.artifacts.plot import HiddenValuePlotBlock
+from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
+from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 
 class TheoryFilters(BaseModel):
@@ -54,9 +57,16 @@ class ToolInput(BaseModel):
     )
 
 
+class ME331Response(HintingResponse):
+    """A hinting reply that can also show a hidden-value plot or a linear map the student slides to."""
+
+    blocks: tuple[TextBlock | HintBlock | VideoBlock | HiddenValuePlotBlock | TargetLinearMapBlock, ...]
+
+
 class ME331Bot(HintingCourseBot):
     name = "ME-331"
     index = "course_me331"
     groups = ["graph-chatbot-admins", "graph-rag-vip", "chatbot_me_331"]
     tool_input_schema = ToolInput
+    response_schema = ME331Response
     content_language = "en"

@@ -3,7 +3,7 @@ class Widget {
   // How the sliders sit: "list", one per row, or "matrix", two per row.
   static LAYOUT = "list";
 
-  /** Mounts the widget this page carries, as a `Type`. */
+  /** Mounts the widget this page carries, as a `Type`; the page calls it once every script has loaded. */
   static start(Type) {
     const spec = JSON.parse(document.getElementById("spec").textContent);
     new Type(spec).mount(document.querySelector(".widget"));
@@ -13,6 +13,8 @@ class Widget {
     this.spec = spec;
     this.frame = new Frame();
     this.sliders = [];
+    // The answer box of a widget that hides a value until the student works it out; null on the others.
+    this.prediction = null;
   }
 
   /** Builds the widget into `root`: a header with a reset, the stage, the sliders and the ask button. */
@@ -55,9 +57,11 @@ class Widget {
     return details.length ? `${this.spec.title} (${details.join(", ")}): ` : `${this.spec.title}: `;
   }
 
-  /** The widget's state for the ask button: where each slider stands. */
+  /** The widget's state for the ask button: where each slider stands, then the student's last answer, if any. */
   details() {
-    return this.sliders.map((slider) => `${slider.name} = ${Slider.NUMBER.format(slider.value)}`);
+    const positions = this.sliders.map((slider) => `${slider.name} = ${Slider.NUMBER.format(slider.value)}`);
+    const attempt = this.prediction && this.prediction.attempt;
+    return attempt ? [...positions, `${this.spec.labels.my_answer} ${attempt}`] : positions;
   }
 
   /** What the widget draws on. */

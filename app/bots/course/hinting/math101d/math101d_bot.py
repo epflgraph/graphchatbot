@@ -2,7 +2,9 @@ from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from app.bots.course.hinting.hinting_bot import HintingCourseBot
+from app.bots.artifacts.plot import HiddenValuePlotBlock
+from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
+from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 
 class TheoryFilters(BaseModel):
@@ -58,8 +60,15 @@ class ToolInput(BaseModel):
     )
 
 
+class MATH101dResponse(HintingResponse):
+    """A hinting reply that can also plot functions, their numbers hidden until the student works out a value."""
+
+    blocks: tuple[TextBlock | HintBlock | VideoBlock | HiddenValuePlotBlock, ...]
+
+
 class MATH101dBot(HintingCourseBot):
     name = "MATH-101d"
     index = "course_math101d"
     groups = []
     tool_input_schema = ToolInput
+    response_schema = MATH101dResponse
