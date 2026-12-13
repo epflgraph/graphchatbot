@@ -137,7 +137,15 @@ class HiddenValuePlotBlock(PlotBlock):
     they are finding: this figure is how you draw one. At most one per reply.
     """
 
-    SCRIPTS = ("figure.js", "expression.js", "prediction.js", "plot.js", "continuous-plot.js", "hidden-value-plot.js")
+    SCRIPTS = (
+        "figure.js",
+        "expression.js",
+        "formula.js",
+        "prediction.js",
+        "plot.js",
+        "continuous-plot.js",
+        "hidden-value-plot.js",
+    )
     PAGE_CLASS = "HiddenValuePlot"
     LABELS = PlotBlock.LABELS | PAGE_LABELS["prediction"] | PAGE_LABELS["hidden_value_plot"]
 

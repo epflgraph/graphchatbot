@@ -81,7 +81,7 @@ class TargetLinearMapBlock(Matrix2x2Block):
     the student to find as the target.
     """
 
-    SCRIPTS = ("figure.js", "matrix.js", "prediction.js", "linear-map.js")
+    SCRIPTS = ("figure.js", "matrix.js", "formula.js", "prediction.js", "linear-map.js")
     PAGE_CLASS = "LinearMap"
     # Where the sliders open; the model's entries become the target.
     IDENTITY: ClassVar[dict[str, float]] = {"a11": 1.0, "a12": 0.0, "a21": 0.0, "a22": 1.0}
