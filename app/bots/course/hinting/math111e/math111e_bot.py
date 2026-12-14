@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.bots.artifacts.linear_map import TargetLinearMapBlock
 from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
+from app.bots.artifacts.row_reduction import RowReductionBlock
 from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 
@@ -64,9 +65,9 @@ class ToolInput(BaseModel):
 
 
 class MATH111eResponse(HintingResponse):
-    """A hinting reply that can also show a linear map the student slides to."""
+    """A hinting reply that can also show a linear map the student slides to, or a matrix they row-reduce."""
 
-    blocks: tuple[TextBlock | HintBlock | VideoBlock | TargetLinearMapBlock, ...]
+    blocks: tuple[TextBlock | HintBlock | VideoBlock | TargetLinearMapBlock | RowReductionBlock, ...]
 
 
 class MATH111eBot(HintingCourseBot):
