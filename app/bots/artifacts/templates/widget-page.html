@@ -115,11 +115,50 @@
   .status.answer math { font-size: 16px; }
 
   /* A matrix the student reduces by rows: its brackets are drawn on its outer entries, and a bar before the columns right of it. */
-  .matrix-table { display: inline-grid; grid-template-columns: auto repeat(var(--columns), auto); max-width: 100%; overflow-x: auto; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .matrix-table { display: inline-grid; grid-template-columns: auto repeat(var(--columns), auto) auto; max-width: 100%; overflow-x: auto; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
   .matrix-table math { font-size: 17px; }
-  .row-name { display: grid; place-items: center; padding: 0 12px 0 2px; color: var(--muted); }
+  /* A row's name is the handle that drags it. */
+  .row-name { display: inline-flex; align-items: center; gap: 1px; margin: 1px 10px 1px 0; padding: 0 6px 0 2px; font: inherit; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: grab; touch-action: none; user-select: none; }
+  .row-name svg { width: 13px; height: 13px; opacity: 0.45; }
   .row-name math { font-size: 14px; }
-  .entry { display: grid; place-items: center; min-width: 2.2em; padding: 6px 9px; }
+  .row-name:hover { color: var(--ink); background: var(--grid-fine); border-color: var(--line); }
+  .row-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sentence input::placeholder { color: var(--muted); opacity: 0.7; }
+  .row-name:hover svg { opacity: 1; }
+  .entry { position: relative; display: grid; place-items: center; min-width: 2.2em; padding: 6px 9px; transition: background 0.2s; }
+  /* Zeros recede, so the staircase shows as it forms. */
+  .entry[data-zero] { color: var(--muted); }
+  .entry[data-zero] math { opacity: 0.6; }
+  /* The operation the controls spell, previewed: its rows tinted, and what they would become in accent. */
+  .entry[data-preview] { background: var(--sheet); }
+  .row-name[data-preview] { color: var(--accent); }
+  .entry[data-next] { color: var(--accent); }
+  .entry[data-next] math { opacity: 1; }
+  /* What the step just applied changed: the entries settle in, and an entry that became 0 drops into place. */
+  .entry[data-changed] { animation: settle 1s ease-out; }
+  .entry[data-cleared] math { animation: cleared 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @keyframes settle { from { color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); } }
+  @keyframes cleared { from { transform: scale(1.4); opacity: 1; } }
+  /* A row on its way: the dragged row fades, the drop target lights up, and a chip says what the drop will do. */
+  .matrix-table[data-dragging], .matrix-table[data-dragging] .row-name { cursor: grabbing; }
+  .entry[data-dragged], .row-name[data-dragged] { opacity: 0.4; }
+  .entry[data-drop] { background: var(--sheet); }
+  .row-name[data-drop="swap"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .entry[data-drop="add"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  /* Beside each row, as on paper: the step that made it, muted; the step about to change it, or a drop's, in accent. */
+  .row-note { display: flex; align-items: center; min-width: 7em; padding: 0 4px 0 14px; color: var(--muted); white-space: nowrap; }
+  .row-note math { font-size: 14px; }
+  .step-note[data-kind="pending"] { color: var(--accent); }
+  .step-note[data-fresh] { animation: rise 0.35s ease-out; }
+  .drop-note { color: var(--accent); }
+  [data-dragging] .step-note { display: none; }
+  /* Once the form is reached, its staircase draws in, row after row. */
+  .entry[data-stair] { box-shadow: var(--stair-left, inset 0 0 0 transparent), var(--stair-top, inset 0 0 0 transparent); animation: stair 0.35s ease-out backwards; animation-delay: calc(var(--order) * 140ms); }
+  .entry[data-stair~="left"] { --stair-left: inset 2px 0 0 var(--right); }
+  .entry[data-stair~="top"] { --stair-top: inset 0 2px 0 var(--right); }
+  @keyframes stair { from { box-shadow: inset 0 0 0 transparent, inset 0 0 0 transparent; } }
+  .tip { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+  .tip svg { flex: none; width: 13px; height: 13px; margin-top: 2px; }
   .entry[data-edges~="left"] { border-left: 2px solid var(--ink); }
   .entry[data-edges~="right"] { border-right: 2px solid var(--ink); }
   .entry[data-edges~="bar"] { border-left: 1px solid var(--axis); }
@@ -130,14 +169,10 @@
   /* The row a check found against the form asked for, and each row's leading entry once the form is reached. */
   .entry[data-flagged] { background: var(--wrong-soft); }
   .entry[data-leading] { color: var(--right); font-weight: 700; }
+  .entry[data-leading] math { animation: rise 0.4s ease-out backwards; animation-delay: calc(var(--order) * 140ms); }
   /* The line keeps its height when the button gives way to the verdict, so the matrix stays put. */
   .goal:has(.check) { min-height: 28px; }
   .goal .check { height: 28px; margin-left: auto; padding: 0 12px; color: var(--accent); background: transparent; border-color: var(--accent); }
-  .operation { display: grid; gap: 10px; }
-  /* The kinds of operation as pills, so a narrow frame wraps them whole. */
-  .kinds { display: flex; flex-wrap: wrap; gap: 6px; }
-  .kind { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
-  .kind[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
   .sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .sentence select, .sentence input { box-sizing: border-box; height: 32px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; }
   .sentence input { width: 5em; }
@@ -146,10 +181,29 @@
   /* The row being changed, named again as its select names it. */
   .row-again { padding: 0 2px; }
   .sentence .check { margin-left: 6px; }
-  .history { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
-  .steps { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .steps li { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; }
-  .steps math { font-size: 15px; }
+  .sentence .check:disabled { opacity: 0.4; cursor: default; filter: none; }
+  /* The multiple of another row: it joins the sentence by its dashed chip and leaves by its cross. */
+  .term { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .term .icon { width: 26px; height: 26px; margin-left: -4px; }
+  .add-term { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px; font: inherit; color: var(--accent); background: transparent; border: 1px dashed var(--accent); border-radius: 999px; cursor: pointer; }
+  .add-term svg { width: 15px; height: 15px; }
+  .add-term:hover { background: var(--sheet); border-style: solid; }
+  .sentence input[data-awaiting] { border-color: var(--accent); animation: halo 1.1s ease-out 2; }
+  /* The way the matrix went, as on paper: each matrix linked to the next by its step; any of them can be gone back to. */
+  .history { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--grid); }
+  .chain { display: flex; flex: 1; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+  .state { flex: none; padding: 3px 5px; font: inherit; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+  .state:hover { background: var(--grid-fine); border-color: var(--line); }
+  .state[aria-current] { background: var(--sheet); border-color: var(--accent); }
+  .state math { font-size: 11.5px; }
+  .state mtd { padding: 1.5px 3px; }
+  .state mtd.bar { border-left: 1px solid var(--axis); padding-left: 4px; }
+  .state mtd.zero { color: var(--muted); }
+  .link { flex: none; display: grid; justify-items: center; padding: 0 2px; color: var(--muted); }
+  .link math { font-size: 10.5px; }
+  .tilde { font: 18px/0.7 var(--math); }
+  [data-future] { opacity: 0.35; }
+  .icon:disabled { opacity: 0.35; cursor: default; background: transparent; border-color: transparent; }
 
   .numbers { margin: 12px 0 0; padding: 12px 14px 14px; background: var(--plot); border: 1px solid var(--line); border-radius: 10px; }
   .prompt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; text-wrap: pretty; }
@@ -223,10 +277,14 @@
     .controls[data-layout="matrix"] { grid-template-columns: 1fr; }
     .comparison { grid-template-columns: 1fr; }
     .side + .side { margin-top: 8px; padding-top: 12px; border-left: 0; border-top: 1px solid var(--line); }
+    /* No room beside the matrix on a phone: the operation reads in the controls and the chain instead. */
+    .row-note { display: none; }
+    .matrix-table { grid-template-columns: auto repeat(var(--columns), auto); }
   }
   @media (prefers-reduced-motion: reduce) {
     .readout, .veil .predict, .veil .prompt svg, .open .veil, .open .status { animation: none; }
     .veiled canvas, .veiled .legend, .veiled ~ .controls { transition: none; }
+    .entry[data-changed], .entry[data-cleared] math, .entry[data-stair], .entry[data-leading] math, .sentence input[data-awaiting], .step-note[data-fresh] { animation: none; }
   }
 </style>
 </head>

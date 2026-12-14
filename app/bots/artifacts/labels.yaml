@@ -174,24 +174,18 @@ target_linear_map:
     gsw: "Noch nicht: Such die Richtungen, die A nur streckt."
     it: "Non ancora: cerca le direzioni che A si limita ad allungare."
 row_reduction:
-  swap_button:
-    en: "Swap"
-    fr: "Échanger"
-    de: "Tauschen"
-    gsw: "Tauschen"
-    it: "Scambia"
-  scale_button:
-    en: "Multiply"
-    fr: "Multiplier"
-    de: "Multiplizieren"
-    gsw: "Multiplizieren"
-    it: "Moltiplica"
   add_button:
     en: "Add a multiple"
     fr: "Ajouter un multiple"
     de: "Vielfaches addieren"
     gsw: "Vielfaches addieren"
     it: "Aggiungi un multiplo"
+  remove_term:
+    en: "Remove the added multiple"
+    fr: "Retirer le multiple ajouté"
+    de: "Hinzugefügtes Vielfaches entfernen"
+    gsw: "Hinzugefügtes Vielfaches entfernen"
+    it: "Rimuovi il multiplo aggiunto"
   apply_button:
     en: "Apply"
     fr: "Appliquer"
@@ -204,6 +198,12 @@ row_reduction:
     de: "Letzten Schritt rückgängig machen"
     gsw: "Letzten Schritt rückgängig machen"
     it: "Annulla l'ultimo passaggio"
+  redo:
+    en: "Redo the undone step"
+    fr: "Rétablir l'étape annulée"
+    de: "Rückgängig gemachten Schritt wiederherstellen"
+    gsw: "Rückgängig gemachten Schritt wiederherstellen"
+    it: "Ripeti il passaggio annullato"
   changed_row_label:
     en: "Row to change"
     fr: "Ligne à modifier"
@@ -240,18 +240,36 @@ row_reduction:
     de: "Erreicht"
     gsw: "Erreicht"
     it: "Raggiunta"
-  same_row_nudge:
-    en: "Pick two different rows."
-    fr: "Choisis deux lignes différentes."
-    de: "Wähle zwei verschiedene Zeilen."
-    gsw: "Wähle zwei verschiedene Zeilen."
-    it: "Scegli due righe diverse."
+  drag_hint:
+    en: "Tip: drag a row by its name onto another row's name to swap the two, or onto that row's entries to add a multiple of the dragged row to it."
+    fr: "Astuce : fais glisser une ligne par son nom sur le nom d'une autre pour les échanger, ou sur ses coefficients pour lui ajouter un multiple de la ligne déplacée."
+    de: "Tipp: Zieh den Namen einer Zeile auf den Namen einer anderen, um beide zu tauschen, oder auf deren Einträge, um dort ein Vielfaches der gezogenen Zeile zu addieren."
+    gsw: "Tipp: Zieh den Namen einer Zeile auf den Namen einer anderen, um beide zu tauschen, oder auf deren Einträge, um dort ein Vielfaches der gezogenen Zeile zu addieren."
+    it: "Suggerimento: trascina il nome di una riga sul nome di un'altra per scambiarle, oppure sui suoi elementi per aggiungerle un multiplo della riga trascinata."
+  row_handle:
+    en: "Drag onto another row, or press ↑ or ↓ to swap with the row above or below"
+    fr: "Faire glisser sur une autre ligne, ou appuyer sur ↑ ou ↓ pour l'échanger avec la ligne du dessus ou du dessous"
+    de: "Auf eine andere Zeile ziehen. Mit ↑ oder ↓ den Platz mit der Zeile darüber oder darunter tauschen."
+    gsw: "Auf eine andere Zeile ziehen. Mit ↑ oder ↓ den Platz mit der Zeile darüber oder darunter tauschen."
+    it: "Trascinala su un'altra riga, oppure premi ↑ o ↓ per scambiarla con la riga sopra o sotto"
   factor_nudge:
     en: "Type a factor other than 0, such as 3, -2 or 1/2."
     fr: "Saisis un facteur non nul, par exemple 3, -2 ou 1/2."
     de: "Gib einen Faktor ungleich 0 ein, zum Beispiel 3, -2 oder 1/2."
     gsw: "Gib einen Faktor ungleich 0 ein, zum Beispiel 3, -2 oder 1/2."
     it: "Inserisci un fattore diverso da 0, per esempio 3, -2 o 1/2."
+  factor_size_nudge:
+    en: "Type a factor whose numerator and denominator each have at most 4 digits, such as 25 or -7/12."
+    fr: "Saisis un facteur dont le numérateur et le dénominateur ont chacun au plus 4 chiffres, par exemple 25 ou -7/12."
+    de: "Gib einen Faktor ein, dessen Zähler und Nenner je höchstens 4 Ziffern haben, zum Beispiel 25 oder -7/12."
+    gsw: "Gib einen Faktor ein, dessen Zähler und Nenner je höchstens 4 Ziffern haben, zum Beispiel 25 oder -7/12."
+    it: "Inserisci un fattore con al massimo 4 cifre sia al numeratore sia al denominatore, per esempio 25 o -7/12."
+  entry_size_nudge:
+    en: "This step would make an entry too large to show: try smaller factors."
+    fr: "Cette étape rendrait un coefficient trop grand pour être affiché : essaie des facteurs plus petits."
+    de: "Nach diesem Schritt wäre ein Eintrag zu groß für die Anzeige: Versuch es mit kleineren Faktoren."
+    gsw: "Nach diesem Schritt wäre ein Eintrag zu gross für die Anzeige: Versuch es mit kleineren Faktoren."
+    it: "Questo passaggio renderebbe un elemento troppo grande da mostrare: prova con fattori più piccoli."
   zero_row_nudge:
     en: "Not quite: a row of zeros belongs below every nonzero row."
     fr: "Pas tout à fait : une ligne nulle doit se trouver sous toutes les lignes non nulles."

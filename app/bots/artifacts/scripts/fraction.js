@@ -57,6 +57,11 @@ class Fraction {
     return this.numerator < 0n;
   }
 
+  /** Whether its numerator and denominator, written in lowest terms, are both at most `limit` in size. */
+  fitsWithin(limit) {
+    return Fraction.sizeOf(this.numerator) <= limit && this.denominator <= limit;
+  }
+
   /** The fraction without its sign. */
   get size() {
     return new Fraction(Fraction.sizeOf(this.numerator), this.denominator);
@@ -120,6 +125,11 @@ class FractionMatrix {
 
   withRow(row, entries) {
     return new FractionMatrix(this.rows.map((current, position) => (position === row ? entries : current)));
+  }
+
+  /** Whether every entry fits within `limit`, as `Fraction.fitsWithin` reads it. */
+  fitsWithin(limit) {
+    return this.rows.every((entries) => entries.every((entry) => entry.fitsWithin(limit)));
   }
 
   /** The column of each row's first entry other than 0; null for a row of zeros. */
