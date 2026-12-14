@@ -96,8 +96,8 @@ hidden_value_plot:
   one_sided_limit_nudge:
     en: "Not quite: work out what the function approaches as x closes in on the point from the side the curve is on."
     fr: "Pas tout à fait : cherche vers quoi tend la fonction quand x s'approche du point, du côté où se trouve la courbe."
-    de: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von der Seite der Kurve nähert."
-    gsw: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von der Seite der Kurve nähert."
+    de: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von der Seite nähert, auf der die Kurve liegt."
+    gsw: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von der Seite nähert, auf der die Kurve liegt."
     it: "Non ancora: cerca a cosa tende la funzione quando x si avvicina al punto dal lato in cui si trova la curva."
   limit_at_infinity_nudge:
     en: "Not quite: work out what the function approaches as x runs off to infinity."
