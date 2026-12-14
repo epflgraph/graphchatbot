@@ -272,13 +272,14 @@ class CombinationPicker {
     this.applyButton.disabled = this.operation.changesNothing;
   }
 
-  /** Hands the step over, and clears the sentence once it is applied. */
+  /** Hands the step over; once it is applied, clears the sentence and tells of the change. */
   apply() {
-    if (this.onApply(this.operation)) this.clear();
+    if (!this.onApply(this.operation)) return;
+    this.clear();
+    this.onChange();
   }
 
-  /** Empties the factors' boxes and drops the added row, keeping the row to change; the step it leaves changes
-   * nothing, so there is nothing new to preview. */
+  /** Empties the factors' boxes and drops the added row, keeping the row to change. */
   clear() {
     this.factorBox.value = "";
     this.term.hidden = true;
@@ -358,21 +359,23 @@ class RowDrag {
     grip.addEventListener("pointerdown", (event) => this.start(event, grip, row));
   }
 
+  /** Starts dragging the row at `row` by `grip`, unless a drag is already under way: one pointer moves one row. */
   start(event, grip, row) {
-    if (event.button > 0) return;
+    if (event.button > 0 || this.drag) return;
     event.preventDefault();
     grip.setPointerCapture(event.pointerId);
-    this.drag = { grip, row, x: event.clientX, y: event.clientY, moved: false, target: null };
-    const move = (moved) => this.move(moved);
-    const end = (ended) => {
-      grip.removeEventListener("pointermove", move);
-      grip.removeEventListener("pointerup", end);
-      grip.removeEventListener("pointercancel", end);
-      this.end(ended.type === "pointerup");
+    // Only the pointer that pressed moves the row; another one passing over the grip does nothing.
+    const own = (handle) => (other) => other.pointerId === event.pointerId && handle(other);
+    const listeners = {
+      pointermove: own((moved) => this.move(moved)),
+      pointerup: own(() => this.end(true)),
+      pointercancel: own(() => this.end(false)),
     };
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", end);
-    grip.addEventListener("pointercancel", end);
+    for (const [type, listener] of Object.entries(listeners)) grip.addEventListener(type, listener);
+    const release = () => {
+      for (const [type, listener] of Object.entries(listeners)) grip.removeEventListener(type, listener);
+    };
+    this.drag = { row, release, x: event.clientX, y: event.clientY, moved: false, target: null };
   }
 
   move(event) {
@@ -396,16 +399,28 @@ class RowDrag {
     this.onTarget(drag.row, target);
   }
 
+  /** Lets go of the row: dropped, it acts where it landed, or is a tap if it never moved; cancelled, it does nothing. */
   end(dropped) {
     const { drag } = this;
+    this.stop();
+    if (!dropped) return;
+    if (!drag.moved) this.onTap(drag.row);
+    else if (drag.target) this.onDrop(drag.row, drag.target.row, drag.target.zone);
+  }
+
+  /**
+   * Ends the drag under way, if any, without acting: its listeners go, and so do its marks on the table. A redraw
+   * calls it first, since rebuilding the cells replaces the grip that holds the pointer, whose release never comes.
+   */
+  stop() {
+    const { drag } = this;
+    if (!drag) return;
     this.drag = null;
+    drag.release();
     delete this.table.dataset.dragging;
     this.mark("dragged", drag.row, null);
     if (drag.target) this.mark("drop", drag.target.row, null);
     this.onTarget(drag.row, null);
-    if (!dropped) return;
-    if (!drag.moved) this.onTap(drag.row);
-    else if (drag.target) this.onDrop(drag.row, drag.target.row, drag.target.zone);
   }
 
   /** The row under the point (`x`, `y`) other than the dragged one, and whether the point is on its name or entries. */
@@ -534,7 +549,10 @@ class RowReduction extends Widget {
     return operation.appliedTo(this.matrix).fitsWithin(RowReduction.MAX_ENTRY_PART) ? null : "entry_size_nudge";
   }
 
-  /** Applies `operation` when it can be, or says why not; true when it was applied. */
+  /**
+   * Applies `operation` when it can be, or says why not; true when it was applied. It draws nothing: the caller then
+   * previews the sentence on the matrix the step made, which draws it once.
+   */
   apply(operation) {
     if (operation.changesNothing) return false;
     const refusal = this.refusalOf(operation);
@@ -542,9 +560,7 @@ class RowReduction extends Widget {
     if (refusal) return false;
     this.lastChange = { operation, before: this.matrix };
     this.history.push(operation);
-    this.pending = null;
     this.forgetCheck();
-    this.draw();
     return true;
   }
 
@@ -554,13 +570,21 @@ class RowReduction extends Widget {
     const target = row + (step ?? 0);
     if (!step || target < 0 || target >= this.spec.rows) return;
     event.preventDefault();
-    if (this.apply(new RowSwap(row, target))) this.handles[target].focus();
+    if (!this.swap(row, target)) return;
+    this.handles[target].focus();
   }
 
   /** A row dropped on another: a swap applies at once, an addition waits for its factor. */
   dropped(source, target, zone) {
-    if (zone === "swap") this.apply(new RowSwap(source, target));
+    if (zone === "swap") this.swap(source, target);
     else this.picker.setUp(target, source);
+  }
+
+  /** Swaps the rows at `first` and `second`, and previews on the swapped matrix the sentence, which a swap keeps. */
+  swap(first, second) {
+    if (!this.apply(new RowSwap(first, second))) return false;
+    this.preview();
+    return true;
   }
 
   /** Writes beside the row a drop would act on what the drop would do there. */
@@ -600,6 +624,7 @@ class RowReduction extends Widget {
 
   /** Goes back or forth to the matrix after the first `position` steps, and previews the sentence on it. */
   moveTo(position) {
+    if (position === this.history.position) return;
     this.history.goTo(position);
     this.forgetCheck();
     this.preview();
@@ -650,6 +675,7 @@ class RowReduction extends Widget {
   }
 
   draw() {
+    this.drag.stop();
     const { labels } = this.spec;
     const rowTops = this.lastChange ? this.rowTops() : null;
     const leading = this.inGoalForm ? this.matrix.leadingColumns() : null;
@@ -698,7 +724,7 @@ class RowReduction extends Widget {
       cell.dataset.column = String(column);
       const shown = next ? next[column] : entry;
       if (shown.isZero) cell.dataset.zero = "";
-      if (leading) this.markStaircase(cell, row, column, leading);
+      if (leading && !next) this.markStaircase(cell, row, column, leading);
       if (next && next[column].toString() !== entry.toString()) cell.dataset.next = "";
       cell.append(Formula.math(RowFormula.fraction(shown)));
       return cell;
@@ -709,7 +735,7 @@ class RowReduction extends Widget {
     note.append(step, drop);
     this.notes.push({ step, drop });
     if (next) for (const cell of [name, ...cells]) cell.dataset.preview = "";
-    if (this.broken && this.broken.row === row) for (const cell of cells) cell.dataset.flagged = "";
+    if (this.broken && this.broken.row === row && !next) for (const cell of cells) cell.dataset.flagged = "";
     for (const cell of [name, ...cells, note]) cell.dataset.row = String(row);
     return [name, ...cells, note];
   }
