@@ -8,6 +8,13 @@ class Expression {
   static LIMIT_NEIGHBORHOOD = [1e-4, 7e-5, 3.7e-5, 1.3e-5];
   // How far a reading may stray from the straight line through all of them; any further, and there is no limit.
   static LIMIT_TOLERANCE = 0.01;
+  // How far from the point the curve is read along one side, nearest last; at ±∞, it is read at ± their reciprocals.
+  // About a factor 6 apart and at no round number, so a curve that wiggles in step with powers of ten can't fool it.
+  static LIMIT_APPROACH = [1.7e-2, 2.9e-3, 4.7e-4, 7.7e-5, 1.3e-5, 2.1e-6];
+  // How close the three nearest readings must lie to each other to have settled on the limit.
+  static LIMIT_SETTLED = 0.002;
+  // How short a step between readings may get, as a share of the step before, for them to still run off.
+  static LIMIT_MIN_STEP_SHARE = 0.9;
   // How many evenly spaced points a maximum or minimum is searched among.
   static EXTREMUM_SAMPLES = 2001;
 
@@ -54,8 +61,25 @@ class Expression {
     return Expression.OPERATIONS[name](...operands.map((operand) => Expression.evaluate(operand, values)));
   }
 
+  /** The limit as `variable` tends to `at` from `sides`, -1 below, 1 above; ±Infinity if it runs off, NaN if unsure. */
+  limit(values, variable, at, sides = [-1, 1]) {
+    const readingsFrom = (side) =>
+      this.readings(values, variable, Expression.LIMIT_APPROACH.map((distance) => at + side * distance));
+    if (sides.length === 1) return Expression.tendency(readingsFrom(sides[0]));
+    const value = this.fittedLimit(values, variable, at);
+    // With no line through both sides, the limit is not finite once either side runs off.
+    const runsOff = (side) => Math.abs(Expression.divergence(readingsFrom(side))) === Infinity;
+    return Number.isNaN(value) && sides.some(runsOff) ? Infinity : value;
+  }
+
+  /** The limit as `variable` tends to ∞ in `direction`, 1 or -1; ±Infinity if it runs off, NaN if unsure. */
+  limitAtInfinity(values, variable, direction) {
+    const points = Expression.LIMIT_APPROACH.map((distance) => direction / distance);
+    return Expression.tendency(this.readings(values, variable, points));
+  }
+
   /** The limit as `variable` tends to `at`; NaN when the readings either side of it don't lie on one line. */
-  limit(values, variable, at) {
+  fittedLimit(values, variable, at) {
     const offsets = Expression.LIMIT_NEIGHBORHOOD.flatMap((distance) => [-1, 1].map((side) => side * distance));
     const readings = offsets.map((offset) => this.at({ ...values, [variable]: at + offset }));
     if (!readings.every(Number.isFinite)) return NaN;
@@ -72,6 +96,39 @@ class Expression {
     const closest = Math.min(...Expression.LIMIT_NEIGHBORHOOD);
     const nearest = readings.filter((_, readingIdx) => Math.abs(offsets[readingIdx]) === closest);
     return fits ? sum(nearest) / nearest.length : NaN;
+  }
+
+  /** The formula's value at each `variable` in `points`. */
+  readings(values, variable, points) {
+    return points.map((point) => this.at({ ...values, [variable]: point }));
+  }
+
+  // SHORTCUT: a limit reached as slowly as 1/sqrt(x), or up a steep slope, reads NaN; upgrade: Aitken's extrapolation.
+  /** What `readings`, nearest last, tend to: the nearest once the last three have settled, else their divergence. */
+  static tendency(readings) {
+    const nearest = readings.slice(-3);
+    const spread = Math.max(...nearest) - Math.min(...nearest);
+    const settled = nearest.every(Number.isFinite) && spread <= Expression.LIMIT_SETTLED;
+    return settled ? nearest.at(-1) : Expression.divergence(readings);
+  }
+
+  /** ±Infinity when `readings`, nearest last, run off one way, as a pole or a logarithm does; NaN otherwise. */
+  static divergence(readings) {
+    // Past what a float holds a curve stays there, so the readings up to the first infinite one decide.
+    const overflowIdx = readings.findIndex((reading) => !Number.isFinite(reading));
+    const kept = overflowIdx < 0 ? readings : readings.slice(0, overflowIdx + 1);
+    if (!readings.slice(kept.length).every((reading) => reading === kept.at(-1))) return NaN;
+    // Infinite from the farthest reading on.
+    if (kept.length === 1) return kept[0];
+    const steps = kept.slice(1).map((reading, previousIdx) => reading - kept[previousIdx]);
+    const direction = Math.sign(steps[0]);
+    // One way, each step material and not much shorter than the last: a curve heading for a large value slows down.
+    const runsOff = steps.every(
+      (step, stepIdx) =>
+        direction * step >= Expression.LIMIT_TOLERANCE &&
+        (stepIdx === 0 || direction * step >= Expression.LIMIT_MIN_STEP_SHARE * direction * steps[stepIdx - 1]),
+    );
+    return runsOff ? direction * Infinity : NaN;
   }
 
   /** The local maximum reached by walking uphill from `near`, between `start` and `stop`; NaN at either edge. */
