@@ -13,8 +13,10 @@ class RowReductionBlock(WidgetBlock):
     and never works out a step, so the matrix of the student's exercise is fine: they still do the reducing. Show
     one whenever the student is reducing a matrix by rows, their exercise's matrix included, such as to solve a
     linear system, invert a matrix, or find a rank, a kernel or an echelon form: this figure is how they try a step.
-    Only for a matrix of whole numbers: with a parameter or a fraction among its entries, show none. The reply never
-    states a later step, the reduced matrix or the solution. At most one per reply.
+    Only for a matrix of whole numbers that fits the bounds `rows`, `columns` and `entries` state, the right-hand
+    side's columns counted in: with a parameter or a fraction among its entries, or past those bounds (inverting a
+    matrix doubles its columns), show none. The reply never states a later step, the reduced matrix or the solution.
+    At most one per reply.
     """
 
     SCRIPTS = ("formula.js", "fraction.js", "row-reduction.js")
@@ -54,11 +56,17 @@ class RowReductionBlock(WidgetBlock):
     goal: Literal["echelon", "reduced_echelon"] = Field(
         ...,
         description=(
-            "The form the student reduces the part left of the bar to, which the figure checks when they ask: "
-            "`echelon` for row echelon form, `reduced_echelon` for reduced row echelon form."
+            "The form the student reduces the whole matrix to, the right-hand side included, which the figure checks "
+            "when they ask: `echelon` for row echelon form, `reduced_echelon` for reduced row echelon form."
         ),
     )
-    prediction_question: PredictionQuestion
+    prediction_question: PredictionQuestion = Field(
+        description=(
+            "A question for the student to think about before their first step, about their strategy, such as which "
+            "entry they would clear first, in Markdown and LaTeX, never HTML tags, and never naming the step to take; "
+            "empty for none."
+        ),
+    )
 
     @model_validator(mode="after")
     def _shape_is_within_bounds(self) -> Self:

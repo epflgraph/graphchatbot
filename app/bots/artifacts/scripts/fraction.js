@@ -30,10 +30,11 @@ class Fraction {
     return numerator.over(denominator);
   }
 
-  /** The fraction a decimal such as -2, 0.25 or .5 spells; null when `text` is not one. */
+  /** The fraction a decimal such as -2, +3, 0.25 or .5 spells; null when `text` is not one. */
   static decimal(text) {
     const negative = text.startsWith("-");
-    const [whole, digits = "", ...rest] = (negative ? text.slice(1) : text).split(".");
+    const signed = negative || text.startsWith("+");
+    const [whole, digits = "", ...rest] = (signed ? text.slice(1) : text).split(".");
     const written = [...whole, ...digits];
     if (rest.length || !written.length || !written.every((character) => Fraction.DIGITS.includes(character))) return null;
     const size = new Fraction(BigInt(whole + digits), 10n ** BigInt(digits.length));
@@ -121,20 +122,21 @@ class FractionMatrix {
     return new FractionMatrix(this.rows.map((current, position) => (position === row ? entries : current)));
   }
 
-  /** The column of each row's first entry other than 0 among its first `width` columns; null for a row of zeros there. */
-  leadingColumns(width) {
+  /** The column of each row's first entry other than 0; null for a row of zeros. */
+  leadingColumns() {
     return this.rows.map((entries) => {
-      const column = entries.slice(0, width).findIndex((entry) => !entry.isZero);
+      const column = entries.findIndex((entry) => !entry.isZero);
       return column === -1 ? null : column;
     });
   }
 
   /**
-   * The first rule of row echelon form its first `width` columns break, or of reduced row echelon form when `reduced`,
-   * as the rule's name and the row that breaks it; null when they are in that form.
+   * The first rule of row echelon form the matrix breaks, or of reduced row echelon form when `reduced`, as the rule's
+   * name and the row that breaks it; null when it is in that form. Every column counts, those right of a bar included,
+   * as the textbook reads an augmented matrix: a leading entry right of the bar is how an inconsistent system shows.
    */
-  brokenRule(width, reduced) {
-    const leading = this.leadingColumns(width);
+  brokenRule(reduced) {
+    const leading = this.leadingColumns();
     for (let row = 1; row < leading.length; row += 1) {
       if (leading[row] === null) continue;
       if (leading[row - 1] === null) return { rule: "zero_row_above", row: row - 1 };

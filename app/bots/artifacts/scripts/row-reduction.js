@@ -145,18 +145,27 @@ class OperationPicker {
   // What the controls open on: adding to the second row a multiple of the first.
   static OPENING = { kind: "add", row: 1, other: 0 };
 
-  /** `onApply` gets the operation the controls spell, and says whether it was applied. */
-  constructor(rowCount, labels, onApply) {
-    this.onApply = onApply;
+  /**
+   * `onApply` gets the operation the controls spell, and says whether it was applied; `onChange` hears of every change
+   * the student makes to the controls.
+   */
+  constructor(rowCount, labels, onApply, onChange) {
+    Object.assign(this, { onApply, onChange });
     this.controls = {
       row: OperationPicker.rowSelect(rowCount, OperationPicker.OPENING.row, labels.changed_row_label),
       other: OperationPicker.rowSelect(rowCount, OperationPicker.OPENING.other, labels.other_row_label),
-      factor: Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", size: 5 }),
+      // The full keyboard: a phone's decimal pad has no minus or slash, which most factors need.
+      factor: Object.assign(document.createElement("input"), { type: "text", size: 5 }),
       // The row being changed, named again where the operation reads it.
       rowAgain: Object.assign(document.createElement("span"), { className: "row-again" }),
     };
     this.controls.factor.setAttribute("aria-label", labels.factor_label);
-    this.controls.row.addEventListener("change", () => this.showRowAgain());
+    this.controls.row.addEventListener("change", () => {
+      this.showRowAgain();
+      this.onChange();
+    });
+    this.controls.other.addEventListener("change", () => this.onChange());
+    this.controls.factor.addEventListener("input", () => this.onChange());
     this.controls.factor.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
@@ -177,7 +186,7 @@ class OperationPicker {
     this.element = Object.assign(document.createElement("div"), { className: "operation" });
     this.element.append(kinds, this.sentence);
     this.showRowAgain();
-    this.choose(OperationPicker.OPENING.kind);
+    this.show(OperationPicker.OPENING.kind);
   }
 
   /** A select of every row by name, opening on the row at `opening`. */
@@ -205,8 +214,14 @@ class OperationPicker {
     return OperationPicker.KINDS[this.kind].operation(choice);
   }
 
-  /** Shows the controls of the operation `kind`, in the order it reads. */
+  /** The student picks the operation `kind`. */
   choose(kind) {
+    this.show(kind);
+    this.onChange();
+  }
+
+  /** Shows the controls of the operation `kind`, in the order it reads. */
+  show(kind) {
     this.kind = kind;
     for (const [name, button] of Object.entries(this.kindButtons)) button.setAttribute("aria-pressed", String(name === kind));
     const parts = OperationPicker.KINDS[kind].sentence(this.controls).map((part) =>
@@ -230,7 +245,7 @@ class OperationPicker {
     this.controls.other.value = String(OperationPicker.OPENING.other);
     this.controls.factor.value = "";
     this.showRowAgain();
-    this.choose(OperationPicker.OPENING.kind);
+    this.show(OperationPicker.OPENING.kind);
   }
 }
 
@@ -253,7 +268,7 @@ class RowReduction extends Widget {
     super(spec);
     const { labels } = spec;
     this.opening = FractionMatrix.of(spec.entries, spec.columns);
-    // How many columns stand left of the bar: the part the check reads.
+    // How many columns stand left of the bar, which is only drawn: the check reads every column.
     this.leftWidth = spec.columns - spec.right_hand_side_columns;
     this.goal = RowReduction.GOALS[spec.goal];
     // The operations applied so far, each with the matrix it gave.
@@ -261,7 +276,12 @@ class RowReduction extends Widget {
     // Whether the matrix was checked since it last changed, and the rule it then broke, if any.
     this.checked = false;
     this.broken = null;
-    this.picker = new OperationPicker(spec.rows, labels, (operation) => this.apply(operation));
+    this.picker = new OperationPicker(
+      spec.rows,
+      labels,
+      (operation) => this.apply(operation),
+      () => this.dropRefusal(),
+    );
     this.table = Object.assign(document.createElement("div"), { className: "matrix-table" });
     this.table.style.setProperty("--columns", spec.columns);
     this.checkButton = Object.assign(document.createElement("button"), {
@@ -317,20 +337,27 @@ class RowReduction extends Widget {
 
   undo() {
     this.steps.pop();
+    this.dropRefusal();
     this.forgetCheck();
+  }
+
+  /** Clears the reason the last operation was refused, which the student has since moved on from. */
+  dropRefusal() {
+    this.refusalLine.textContent = "";
   }
 
   /** Puts the matrix and the controls back as they opened. */
   reset() {
     this.steps = [];
-    this.refusalLine.textContent = "";
+    this.dropRefusal();
     this.picker.reset();
     this.forgetCheck();
   }
 
   /** Tells whether the matrix is in the form asked for, and marks the first row that breaks a rule of it. */
   check() {
-    this.broken = this.matrix.brokenRule(this.leftWidth, this.goal.reduced);
+    this.dropRefusal();
+    this.broken = this.matrix.brokenRule(this.goal.reduced);
     this.checked = true;
     this.draw();
   }
@@ -349,7 +376,7 @@ class RowReduction extends Widget {
 
   draw() {
     const { labels } = this.spec;
-    const leading = this.inGoalForm ? this.matrix.leadingColumns(this.leftWidth) : [];
+    const leading = this.inGoalForm ? this.matrix.leadingColumns() : [];
     this.table.replaceChildren(...this.matrix.rows.flatMap((entries, row) => this.rowView(entries, row, leading[row])));
     this.checkButton.hidden = this.inGoalForm;
     this.reachedBadge.hidden = !this.inGoalForm;
