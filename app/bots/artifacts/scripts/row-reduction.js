@@ -634,9 +634,19 @@ class RowReduction extends Widget {
     this.broken = null;
   }
 
-  /** The steps taken, then the matrix they gave. */
+  /** The steps taken, the matrix they gave, then what a check of that matrix found, if there was one. */
   details() {
-    return [...this.history.applied.map(({ operation }) => operation.text), this.matrix.text(this.leftWidth)];
+    const steps = this.history.applied.map(({ operation }) => operation.text);
+    return [...steps, this.matrix.text(this.leftWidth), ...(this.checked ? [this.verdict] : [])];
+  }
+
+  /** What the last check found, as the page shows it: the form asked for, then that the matrix reached it, or the row
+   * that breaks it and the rule it breaks. */
+  get verdict() {
+    const { labels } = this.spec;
+    const { broken } = this;
+    const found = broken ? `${RowOperation.rowName(broken.row)}: ${labels[RowReduction.NUDGES[broken.rule]]}` : labels.goal_reached;
+    return `${labels[this.goal.label]} ${found}`;
   }
 
   draw() {
