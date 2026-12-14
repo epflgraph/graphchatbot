@@ -93,6 +93,24 @@ hidden_value_plot:
     de: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu fallen und beginnt zu steigen, und berechne dort ihren Wert."
     gsw: "Noch nicht: Such die Stelle, an der die Funktion aufhört zu fallen und beginnt zu steigen, und berechne dort ihren Wert."
     it: "Non ancora: cerca dove la funzione smette di scendere e inizia a salire, poi calcola il suo valore in quel punto."
+  one_sided_limit_nudge:
+    en: "Not quite: work out what the function approaches as x closes in on the point from the side the curve is on."
+    fr: "Pas tout à fait : cherche vers quoi tend la fonction quand x s'approche du point, du côté où se trouve la courbe."
+    de: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von der Seite der Kurve nähert."
+    gsw: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn sich x dem Punkt von der Seite der Kurve nähert."
+    it: "Non ancora: cerca a cosa tende la funzione quando x si avvicina al punto dal lato in cui si trova la curva."
+  limit_at_infinity_nudge:
+    en: "Not quite: work out what the function approaches as x runs off to infinity."
+    fr: "Pas tout à fait : cherche vers quoi tend la fonction quand x tend vers l'infini."
+    de: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn x gegen unendlich geht."
+    gsw: "Noch nicht: Überlege, gegen welchen Wert die Funktion strebt, wenn x gegen unendlich geht."
+    it: "Non ancora: cerca a cosa tende la funzione quando x tende all'infinito."
+  no_finite_limit:
+    en: "no finite limit"
+    fr: "pas de limite finie"
+    de: "kein endlicher Grenzwert"
+    gsw: "kein endlicher Grenzwert"
+    it: "nessun limite finito"
 matrix:
   goal_prefix:
     en: "Adjust A until"

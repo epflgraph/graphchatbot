@@ -1,45 +1,80 @@
 /**
- * A continuous plot that stays blurred, its question on top, until the student types its first curve's `unknown`
+ * A continuous plot that stays blurred, its question on top, until the student gets its first curve's `unknown`
  * right; then it comes into focus and plays like any other plot. With nothing to ask, it plays like one from the start.
  */
 class HiddenValuePlot extends ContinuousPlot {
-  // For each value it can ask for: its labels, how the answer box writes it, how the badge typesets it once right,
-  // and how the page works it out.
+  // How a limit read from one side only marks its point, in the answer box and typeset: 0⁺ from above, 5⁻ from below.
+  static SIDE_MARKS = { 1: { text: "⁺", sign: "+" }, [-1]: { text: "⁻", sign: "−" } };
+  // For each value it can ask for: its labels, the box to tick when it is not finite, how the answer box writes it, how
+  // the badge typesets it once right, and how the page works it out. `none` has no entry, so its plot asks nothing.
   static UNKNOWNS = {
     limit: {
       prompt: "limit_prompt",
-      nudge: "limit_nudge",
-      symbol: (variable, at) => `lim ${variable}→${Figure.NUMBER.format(at)}`,
-      notation: (variable, at) => {
-        const approach = [Formula.name(variable), Formula.operator("→"), Formula.number(at, Figure.NUMBER)];
+      nudge: (sides) => (sides.length === 1 ? "one_sided_limit_nudge" : "limit_nudge"),
+      none: "no_finite_limit",
+      symbol: (variable, at, sides = [-1, 1]) => {
+        const mark = sides.length === 1 ? HiddenValuePlot.SIDE_MARKS[sides[0]].text : "";
+        return `lim ${variable}→${Figure.NUMBER.format(at)}${mark}`;
+      },
+      notation: (variable, at, sides = [-1, 1]) => {
+        const point = Formula.number(at, Figure.NUMBER);
+        const sign = sides.length === 1 ? HiddenValuePlot.SIDE_MARKS[sides[0]].sign : null;
+        const approached = sign ? Formula.node("msup", point, Formula.operator(sign)) : point;
+        const approach = [Formula.name(variable), Formula.operator("→"), approached];
         return Formula.under(Formula.name("lim"), Formula.node("mrow", ...approach));
       },
-      value: (expression, start, variable, at) => expression.limit(start, variable, at),
+      // From an edge, only where the curve has no value at `at` itself, as log x at 0: else its value there would do.
+      value: ({ expression, start, variable, at, sides }) => {
+        const valueAtPoint = expression.at({ ...start, [variable]: at });
+        const readable = sides.length === 2 || !Number.isFinite(valueAtPoint);
+        return readable ? expression.limit(start, variable, at, sides) : NaN;
+      },
+    },
+    limit_at_infinity: {
+      prompt: "limit_prompt",
+      nudge: () => "limit_at_infinity_nudge",
+      none: "no_finite_limit",
+      symbol: (variable) => HiddenValuePlot.UNKNOWNS.limit.symbol(variable, Infinity),
+      notation: (variable) => HiddenValuePlot.UNKNOWNS.limit.notation(variable, Infinity),
+      value: ({ expression, start, variable }) => expression.limitAtInfinity(start, variable, 1),
+    },
+    limit_at_minus_infinity: {
+      prompt: "limit_prompt",
+      nudge: () => "limit_at_infinity_nudge",
+      none: "no_finite_limit",
+      symbol: (variable) => HiddenValuePlot.UNKNOWNS.limit.symbol(variable, -Infinity),
+      notation: (variable) => HiddenValuePlot.UNKNOWNS.limit.notation(variable, -Infinity),
+      value: ({ expression, start, variable }) => expression.limitAtInfinity(start, variable, -1),
     },
     maximum: {
       prompt: "maximum_prompt",
-      nudge: "maximum_nudge",
+      nudge: () => "maximum_nudge",
+      none: null,
       symbol: () => "max",
       notation: () => Formula.name("max"),
-      value: (expression, start, variable, at, xMin, xMax) => expression.maximumNear(start, variable, at, xMin, xMax),
+      value: ({ expression, start, variable, at, sides, xMin, xMax }) =>
+        sides.length === 2 ? expression.maximumNear(start, variable, at, xMin, xMax) : NaN,
     },
     minimum: {
       prompt: "minimum_prompt",
-      nudge: "minimum_nudge",
+      nudge: () => "minimum_nudge",
+      none: null,
       symbol: () => "min",
       notation: () => Formula.name("min"),
-      value: (expression, start, variable, at, xMin, xMax) => expression.minimumNear(start, variable, at, xMin, xMax),
+      value: ({ expression, start, variable, at, sides, xMin, xMax }) =>
+        sides.length === 2 ? expression.minimumNear(start, variable, at, xMin, xMax) : NaN,
     },
   };
 
-  /** Asks for the `unknown` when the first curve has one inside the window, and only then hides the numbers. */
+  /** Asks for the `unknown` when the box can take it, and only then hides the numbers. */
   constructor(spec) {
     super(spec);
-    const value = this.hiddenValue();
-    const { at, x_min: xMin, x_max: xMax, y_min: yMin, y_max: yMax } = spec;
-    // Without a value inside the window there is nothing to ask: the plot stays in view, numbers and all.
-    const inWindow = xMin < at && at < xMax && yMin <= value && value <= yMax;
-    this.prediction = inWindow ? this.predictionFor(value) : null;
+    const { at, x_min: xMin, x_max: xMax } = spec;
+    // The sides of `at` the window lies on: both from inside it, the inner one from on or past an edge.
+    this.sides = [-1, 1].filter((side) => (side < 0 ? xMin < at : at < xMax));
+    const answer = this.answer();
+    // Without an answer the box can take there is nothing to ask: the plot stays in view, numbers and all.
+    this.prediction = answer ? this.predictionFor(answer) : null;
     this.showNumbers(!this.prediction);
     // The parts the veil blurs and puts out of reach: the figure, its legend and its sliders.
     this.held = [];
@@ -85,19 +120,30 @@ class HiddenValuePlot extends ContinuousPlot {
     this.scene.classList.add("open");
   }
 
-  /** The answer, typeset: `lim` with its `x → a` written under it, or `max` or `min`, then its value. */
+  /** The answer, typeset: `lim` with its `x → a` under it, or `max` or `min`, then its value or the box's words. */
   answerFormula() {
     const { unknown, at } = this.spec;
-    const notation = HiddenValuePlot.UNKNOWNS[unknown].notation(this.constructor.VARIABLE, at);
-    return Formula.math(notation, Formula.operator("="), Formula.number(this.prediction.answer[0]));
+    const notation = HiddenValuePlot.UNKNOWNS[unknown].notation(this.constructor.VARIABLE, at, this.sides);
+    const [value] = this.prediction.answer;
+    // A limit that is not finite reads as a matrix with no real eigenvalue does: `lim … : no finite limit`.
+    const verdict =
+      value === undefined
+        ? [Formula.operator(":"), Formula.space("0.5em"), Formula.words(this.prediction.noneLabel)]
+        : [Formula.operator("="), Formula.number(value)];
+    return Formula.math(notation, ...verdict);
   }
 
-  /** The value of the first curve's `unknown`, with every slider at its start; NaN when the curve has none. */
-  hiddenValue() {
-    const { unknown, at, sliders, x_min: xMin, x_max: xMax } = this.spec;
+  /** What the box takes, sliders at their start: `[value]` inside the y range, `[]` for a limit not finite, or null. */
+  answer() {
+    const { unknown, at, sliders, x_min: xMin, x_max: xMax, y_min: yMin, y_max: yMax } = this.spec;
+    const entry = HiddenValuePlot.UNKNOWNS[unknown];
+    // `none`: the student only wants to see the curve.
+    if (!entry) return null;
     const start = Object.fromEntries(sliders.map((slider) => [slider.name, slider.default]));
-    const { value } = HiddenValuePlot.UNKNOWNS[unknown];
-    return value(this.curves[0].expression, start, this.constructor.VARIABLE, at, xMin, xMax);
+    const [expression, variable, sides] = [this.curves[0].expression, this.constructor.VARIABLE, this.sides];
+    const value = entry.value({ expression, start, variable, at, sides, xMin, xMax });
+    if (entry.none && Math.abs(value) === Infinity) return [];
+    return yMin <= value && value <= yMax ? [value] : null;
   }
 
   /** Shows or hides every number on the plot: along the axes, under the pointer, and in the sliders' boxes. */
@@ -106,18 +152,18 @@ class HiddenValuePlot extends ContinuousPlot {
     for (const slider of this.sliders) slider.box.hidden = !shown;
   }
 
-  /** The box asking for the hidden `value`; a right answer lifts the veil. */
-  predictionFor(value) {
+  /** The box asking for the hidden value, which takes `answer`; a right answer lifts the veil. */
+  predictionFor(answer) {
     const { unknown, at, labels } = this.spec;
-    const { prompt, nudge, symbol } = HiddenValuePlot.UNKNOWNS[unknown];
+    const { prompt, nudge, none, symbol } = HiddenValuePlot.UNKNOWNS[unknown];
     return new Prediction({
       labels,
       prompt: labels[prompt],
-      nudge: labels[nudge],
-      symbol: symbol(this.constructor.VARIABLE, at),
+      nudge: labels[nudge(this.sides)],
+      symbol: symbol(this.constructor.VARIABLE, at, this.sides),
       fields: 1,
-      none: null,
-      answer: [value],
+      none: none && labels[none],
+      answer,
       note: labels.unlock_note,
       onRight: () => this.unveil(),
     });
