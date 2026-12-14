@@ -1,6 +1,6 @@
 /**
  * A continuous plot that stays blurred, its question on top, until the student types its first curve's `unknown`
- * right; then it comes into focus and plays like any other plot.
+ * right; then it comes into focus and plays like any other plot. With nothing to ask, it plays like one from the start.
  */
 class HiddenValuePlot extends ContinuousPlot {
   // For each value it can ask for: its labels, how the answer box writes it, how the badge typesets it once right,
@@ -32,15 +32,15 @@ class HiddenValuePlot extends ContinuousPlot {
     },
   };
 
-  /** Hides the numbers, and asks for the `unknown` when the first curve has one inside the window. */
+  /** Asks for the `unknown` when the first curve has one inside the window, and only then hides the numbers. */
   constructor(spec) {
     super(spec);
-    this.showNumbers(false);
     const value = this.hiddenValue();
     const { at, x_min: xMin, x_max: xMax, y_min: yMin, y_max: yMax } = spec;
-    // Without a value inside the window there is nothing to ask: the plot stays in view, its numbers hidden.
+    // Without a value inside the window there is nothing to ask: the plot stays in view, numbers and all.
     const inWindow = xMin < at && at < xMax && yMin <= value && value <= yMax;
     this.prediction = inWindow ? this.predictionFor(value) : null;
+    this.showNumbers(!this.prediction);
     // The parts the veil blurs and puts out of reach: the figure, its legend and its sliders.
     this.held = [];
   }
