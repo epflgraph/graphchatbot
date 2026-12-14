@@ -2,6 +2,7 @@
 class Icon {
   static PATHS = {
     reset: "M4 12a8 8 0 1 0 2.4-5.7M4 4.5V9h4.5",
+    undo: "M8.5 6.5L4 11l4.5 4.5M4 11h10.5a5 5 0 0 1 0 10H11",
     play: "M8 5.5v13l10.5-6.5z",
     pause: "M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z",
     ask: "M4.5 5.5h15v10h-9l-4.5 4v-4h-1.5z",

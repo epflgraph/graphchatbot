@@ -79,6 +79,7 @@ class ResponseBlockType(StrEnum):
     CONTINUOUS_PLOT = "continuous_plot"
     DISCRETE_PLOT = "discrete_plot"
     LINEAR_MAP = "linear_map"
+    ROW_REDUCTION = "row_reduction"
 
 
 class ResponseBlock(Artifact):
