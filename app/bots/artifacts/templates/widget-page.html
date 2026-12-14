@@ -153,10 +153,11 @@
   .drop-note { color: var(--accent); }
   [data-dragging] .step-note { display: none; }
   /* Once the form is reached, its staircase draws in, row after row. */
-  .entry[data-stair] { box-shadow: var(--stair-left, inset 0 0 0 transparent), var(--stair-top, inset 0 0 0 transparent); animation: stair 0.35s ease-out backwards; animation-delay: calc(var(--order) * 140ms); }
+  .entry[data-stair] { box-shadow: var(--stair-left, inset 0 0 0 transparent), var(--stair-top, inset 0 0 0 transparent), var(--stair-bottom, inset 0 0 0 transparent); animation: stair 0.35s ease-out backwards; animation-delay: calc(var(--order) * 140ms); }
   .entry[data-stair~="left"] { --stair-left: inset 2px 0 0 var(--right); }
   .entry[data-stair~="top"] { --stair-top: inset 0 2px 0 var(--right); }
-  @keyframes stair { from { box-shadow: inset 0 0 0 transparent, inset 0 0 0 transparent; } }
+  .entry[data-stair~="bottom"] { --stair-bottom: inset 0 -2px 0 var(--right); }
+  @keyframes stair { from { box-shadow: inset 0 0 0 transparent, inset 0 0 0 transparent, inset 0 0 0 transparent; } }
   .tip { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
   .tip svg { flex: none; width: 13px; height: 13px; margin-top: 2px; }
   .entry[data-edges~="left"] { border-left: 2px solid var(--ink); }

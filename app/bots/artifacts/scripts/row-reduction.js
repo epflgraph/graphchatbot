@@ -366,10 +366,13 @@ class RowDrag {
     grip.setPointerCapture(event.pointerId);
     // Only the pointer that pressed moves the row; another one passing over the grip does nothing.
     const own = (handle) => (other) => other.pointerId === event.pointerId && handle(other);
+    // A release ends the drag before the grip loses the pointer; losing it any other way cancels the drag, so the row
+    // is never left hanging.
     const listeners = {
       pointermove: own((moved) => this.move(moved)),
       pointerup: own(() => this.end(true)),
       pointercancel: own(() => this.end(false)),
+      lostpointercapture: own(() => this.end(false)),
     };
     for (const [type, listener] of Object.entries(listeners)) grip.addEventListener(type, listener);
     const release = () => {
@@ -760,6 +763,8 @@ class RowReduction extends Widget {
       sides.push("left");
     }
     if (row > 0 && column < start(row) && column >= start(row - 1)) sides.push("top");
+    // The bottom row's leading entry gets its tread too, as every step above it does from the row below.
+    if (column === leading[row] && row === this.spec.rows - 1) sides.push("bottom");
     if (!sides.length) return;
     cell.dataset.stair = sides.join(" ");
     cell.style.setProperty("--order", row);
