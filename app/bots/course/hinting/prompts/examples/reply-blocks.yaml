@@ -3,7 +3,7 @@ examples:
   tags:
     situation: |-
       {% if "row_reduction" in block_schemas | map(attribute="properties.type.const") %}
-      The student is stuck on an exercise that asks for the currents in a circuit from Kirchhoff's laws, the system I1 - I2 - I3 = 0, 2 I1 + 3 I2 = 12, 3 I2 - 6 I3 = 0, to be solved by Gaussian elimination. The search returned the lecture notes on Gaussian elimination (`source_number` 2) and the exercise sheet, which has no `source_number`. No video was retrieved.
+      The student is stuck on an exercise that asks for the currents in a circuit from Kirchhoff's laws, the junction I1 - I2 - I3 = 0, the left loop 2 I1 + 3 I2 = 12 and the right loop 3 I2 - 6 I3 = 0, to be solved by Gaussian elimination. They don't see which current to remove first. The search returned the lecture notes on Gaussian elimination (`source_number` 2) and the exercise sheet, which has no `source_number`. No video was retrieved.
       {%- else %}
       The student is stuck on an exercise that asks how likely two parents who both carry the cystic fibrosis allele are to have an affected child. The search returned the lecture notes on Mendelian inheritance (`source_number` 2), the exercise sheet, which has no `source_number`, and a lecture video whose excerpt works through a similar cross (`source_number` 5).
       {%- endif %}
@@ -12,9 +12,9 @@ examples:
       {
         "video_numbers": [],
         "blocks": [
-          {"type": "text", "source_numbers": [], "content": "Let's get there step by step: you choose each row operation, and the matrix below applies it for you."},
-          {"type": "hint", "title": "Where elimination starts", "source_numbers": [2], "content": "Elimination clears the entries below each pivot, column by column. Which entry is the first pivot here, and which entries below it must become 0?"},
-          {"type": "row_reduction", "title": "Kirchhoff's system", "rows": 3, "columns": 4, "entries": [1, -1, -1, 0, 2, 3, 0, 12, 0, 3, -6, 0], "right_hand_side_columns": 1, "goal": "echelon", "prediction_question": "Before your first step: which entry would you clear first, and why that one?"}
+          {"type": "text", "source_numbers": [], "content": "Kirchhoff's three equations are the rows below: the currents I1, I2 and I3 fill the first three columns, and the 12 V battery and the two zeros sit on the right."},
+          {"type": "hint", "title": "Which current to remove first", "source_numbers": [2], "content": "I1 shows up only in the junction and the left loop. Which multiple of the junction row takes it out of the loop row?"},
+          {"type": "row_reduction", "title": "Kirchhoff's system", "rows": 3, "columns": 4, "entries": [1, -1, -1, 0, 2, 3, 0, 12, 0, 3, -6, 0], "right_hand_side_columns": 1, "goal": "echelon", "prediction_question": "Once the matrix is in echelon form, which current will the last row give you on its own?"}
         ]
       }
       {%- else %}
@@ -32,7 +32,7 @@ examples:
   tags:
     situation: |-
       {% if "row_reduction" in block_schemas | map(attribute="properties.type.const") %}
-      The student asks for the full solution of exercise 3, which asks how many kilograms of three coffee blends make a 10 kg mix, as the system x + y + z = 10, 2x + y = 7, y + 3z = 18. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Gauss-Jordan elimination (`source_number` 1). No video was retrieved.
+      The student asks for the full solution of exercise 3, which asks how many kilograms of three coffee blends make a 10 kg mix, from the weight x + y + z = 10, the caffeine 2x + y = 7 and the price y + 3z = 18, in the kilograms x, y and z of blends A, B and C. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Gauss-Jordan elimination (`source_number` 1). No video was retrieved.
       {%- else %}
       The student asks for the full solution of exercise 3, which asks for the period of a satellite orbiting 400 km above the Earth. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Kepler's third law (`source_number` 1). No video was retrieved.
       {%- endif %}
@@ -41,9 +41,9 @@ examples:
       {
         "video_numbers": [],
         "blocks": [
-          {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own. Try each row operation on the matrix below: it does the arithmetic, you choose the steps."},
-          {"type": "hint", "title": "Where to start", "source_numbers": [1], "content": "Gauss-Jordan elimination makes a 1 on each pivot and clears everything else in its column. Which entry would be the first pivot, and which entry below it must become 0 first?"},
-          {"type": "row_reduction", "title": "The coffee blends", "rows": 3, "columns": 4, "entries": [1, 1, 1, 10, 2, 1, 0, 7, 0, 1, 3, 18], "right_hand_side_columns": 1, "goal": "reduced_echelon", "prediction_question": "How will you know you are done, and what will the last column then tell you?"}
+          {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own. The weight, caffeine and price equations are the rows below, and the weights will appear in the last column once you have combined them the right way."},
+          {"type": "hint", "title": "Taking blend A out of the caffeine row", "source_numbers": [1], "content": "Blend A, x, appears in the weight and caffeine equations only. Which multiple of the weight row removes it from the caffeine row?"},
+          {"type": "row_reduction", "title": "The coffee blends", "rows": 3, "columns": 4, "entries": [1, 1, 1, 10, 2, 1, 0, 7, 0, 1, 3, 18], "right_hand_side_columns": 1, "goal": "reduced_echelon", "prediction_question": "When the left part has become the identity, which entry of the last column is the weight of blend C?"}
         ]
       }
       {%- else %}
