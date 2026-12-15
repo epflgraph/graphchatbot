@@ -452,17 +452,20 @@ class RowDrag {
 
 /** A matrix the student reduces by rows: they spell out each operation, and the page applies it in exact fractions. */
 class RowReduction extends Widget {
-  // For each form the student can be asked to reach: the label that states it, and whether it is the reduced one.
+  // For each form the student can be asked to reach: the label that states it, whether it is the reduced one, and the
+  // label that says a checked matrix reached it.
   static GOALS = {
-    echelon: { label: "echelon_goal", reduced: false },
-    reduced_echelon: { label: "reduced_echelon_goal", reduced: true },
+    echelon: { label: "echelon_goal", reduced: false, reached: "echelon_reached" },
+    reduced_echelon: { label: "reduced_echelon_goal", reduced: true, reached: "reduced_reached" },
   };
-  // For each rule of the form a matrix can break, the label that says what the form asks for there.
-  static NUDGES = {
-    zero_row_above: "zero_row_nudge",
-    leading_entry_order: "leading_order_nudge",
-    leading_entry_not_one: "leading_one_nudge",
-    leading_column_not_clear: "leading_column_nudge",
+  // For each rule of the forms a matrix can break, the labels of: the form a matrix that breaks it misses, the nudge the
+  // page shows, and what is wrong in the row that breaks it, which the ask text states. Each fault ends on the row it is
+  // broken against, when there is one, so the ask text names that row right after it.
+  static RULES = {
+    zero_row_above: { missed: "echelon_missed", nudge: "zero_row_nudge", fault: "zero_row_fault" },
+    leading_entry_order: { missed: "echelon_missed", nudge: "leading_order_nudge", fault: "leading_order_fault" },
+    leading_entry_not_one: { missed: "reduced_missed", nudge: "leading_one_nudge", fault: "leading_one_fault" },
+    leading_column_not_clear: { missed: "reduced_missed", nudge: "leading_column_nudge", fault: "leading_column_fault" },
   };
   // The largest numerator or denominator an entry may reach, in lowest terms; a step past it is refused.
   static MAX_ENTRY_PART = 999999n;
@@ -668,13 +671,44 @@ class RowReduction extends Widget {
     return [...steps, this.matrix.text(this.leftWidth), ...(this.checked ? [this.verdict] : [])];
   }
 
-  /** What the last check found, as the page shows it: the form asked for, then that the matrix reached it, or the row
-   * that breaks it and the rule it breaks. */
+  /**
+   * What the last check found, for the ask text: the form asked for; how far the matrix got, the form it misses or the
+   * goal it reached; the row that breaks a rule, with what is wrong in it; then each row's first nonzero entry, so the
+   * bot reads the staircase as the page does instead of working it out from the steps.
+   */
   get verdict() {
     const { labels } = this.spec;
-    const { broken } = this;
-    const found = broken ? `${RowOperation.rowName(broken.row)}: ${labels[RowReduction.NUDGES[broken.rule]]}` : labels.goal_reached;
-    return `${labels[this.goal.label]} ${found}`;
+    const sentences = [labels[this.goal.label], `${labels.check_heading}: ${labels[this.outcome]}.`];
+    if (this.broken) sentences.push(`${RowOperation.rowName(this.broken.row)}: ${this.fault}.`);
+    sentences.push(`${labels.first_entries_heading}: ${this.firstEntries().join("; ")}.`);
+    return sentences.join(" ");
+  }
+
+  /** The rule the last check found broken, from `RULES`; null when the matrix reached the goal. */
+  get rule() {
+    return this.broken && RowReduction.RULES[this.broken.rule];
+  }
+
+  /** What is wrong in the row the last check names, then the row it is broken against when there is one: `… above (R₂)`. */
+  get fault() {
+    const { labels } = this.spec;
+    const { against } = this.broken;
+    const fault = labels[this.rule.fault];
+    return against === null ? fault : `${fault} (${RowOperation.rowName(against)})`;
+  }
+
+  /** The label of how far the checked matrix got: the form it misses, or the goal it reached. */
+  get outcome() {
+    return this.rule ? this.rule.missed : this.goal.reached;
+  }
+
+  /** Each row's first nonzero entry and its column, as the check reads them: `R₁: 1 (column 1)`, or `R₃: none`. */
+  firstEntries() {
+    const { labels } = this.spec;
+    return this.matrix.leadingColumns().map((column, row) => {
+      const entry = column === null ? labels.no_entry : `${this.matrix.rows[row][column]} (${labels.column} ${column + 1})`;
+      return `${RowOperation.rowName(row)}: ${entry}`;
+    });
   }
 
   draw() {
@@ -697,7 +731,7 @@ class RowReduction extends Widget {
     this.lastChange = null;
     this.checkButton.hidden = this.inGoalForm;
     this.reachedBadge.hidden = !this.inGoalForm;
-    this.checkFeedback.textContent = this.broken ? labels[RowReduction.NUDGES[this.broken.rule]] : "";
+    this.checkFeedback.textContent = this.rule ? labels[this.rule.nudge] : "";
     this.tip.hidden = this.history.steps.length > 0;
     this.drawChain();
     this.undoButton.disabled = !this.history.canUndo;

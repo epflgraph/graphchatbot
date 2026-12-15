@@ -142,22 +142,24 @@ class FractionMatrix {
 
   /**
    * The first rule of row echelon form the matrix breaks, or of reduced row echelon form when `reduced`, as the rule's
-   * name and the row that breaks it; null when it is in that form. Every column counts, those right of a bar included,
-   * as the textbook reads an augmented matrix: a leading entry right of the bar is how an inconsistent system shows.
+   * name, the row that breaks it, and the row it breaks it against: the nonzero row under a row of zeros, the row above
+   * a leading entry out of order, or the row whose leading 1 shares a column; null for a leading entry that is not 1.
+   * Null when the matrix is in that form. Every column counts, those right of a bar included, as the textbook reads an
+   * augmented matrix: a leading entry right of the bar is how an inconsistent system shows.
    */
   brokenRule(reduced) {
     const leading = this.leadingColumns();
     for (let row = 1; row < leading.length; row += 1) {
       if (leading[row] === null) continue;
-      if (leading[row - 1] === null) return { rule: "zero_row_above", row: row - 1 };
-      if (leading[row] <= leading[row - 1]) return { rule: "leading_entry_order", row };
+      if (leading[row - 1] === null) return { rule: "zero_row_above", row: row - 1, against: row };
+      if (leading[row] <= leading[row - 1]) return { rule: "leading_entry_order", row, against: row - 1 };
     }
     if (!reduced) return null;
     for (const [row, column] of leading.entries()) {
       if (column === null) continue;
-      if (!this.rows[row][column].isOne) return { rule: "leading_entry_not_one", row };
+      if (!this.rows[row][column].isOne) return { rule: "leading_entry_not_one", row, against: null };
       const other = this.rows.findIndex((entries, position) => position !== row && !entries[column].isZero);
-      if (other !== -1) return { rule: "leading_column_not_clear", row: other };
+      if (other !== -1) return { rule: "leading_column_not_clear", row: other, against: row };
     }
     return null;
   }
