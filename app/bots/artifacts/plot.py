@@ -33,7 +33,7 @@ class PlotBlock(WidgetBlock):
     MAX_CURVES: ClassVar[int] = 3
     # The operators, constants, functions and partial sum a curve's formula may use, beyond its variable and sliders.
     FORMULA_SYNTAX: ClassVar[str] = (
-        "+ - * /, ** for powers, the numbers pi and e, "
+        "+ - * /, // to round a division down, ** for powers, the numbers pi and e, "
         f"the functions {', '.join(Expression.FUNCTIONS)}, and one partial sum as "
         "`sum(<term> for k in range(<start>, <stop>))`"
     )
@@ -64,7 +64,8 @@ class PlotBlock(WidgetBlock):
             f"Up to {MAX_CURVES} functions of x, each with a `label` that names it in plain text and an "
             f"`expression` in Python arithmetic over x and the slider names: {FORMULA_SYNTAX}; for example "
             "`a * sin(b * x)` or `sum(x**k / factorial(k) for k in range(n + 1))`. Write a jump with `sign`, such as "
-            "`sign(sin(x))` for a square wave, never with `if`. A vertical line such as x = 2 is not a function of x: "
+            "`sign(sin(x))` for a square wave, and a staircase with `//`, such as `(n * x) // 1 / n`, never with `if`. "
+            "A vertical line such as x = 2 is not a function of x: "
             "never draw one as a curve, and say it in the text instead."
         ),
     )
@@ -118,7 +119,10 @@ class PlotBlock(WidgetBlock):
 
 class ContinuousPlotBlock(PlotBlock):
     """A plot of functions of a real x, continuous or not, that the student reshapes with sliders, for an idea from
-    the retrieved material that is easier to see than to read; at most one per reply.
+    the retrieved material that is easier to see than to read; at most one per reply. Show one whenever the student
+    asks to see, draw or plot a function, their exercise's function included, and unasked whenever the answer is about
+    how a function behaves, such as a limit, an oscillation, growth or decay, an area under a curve, two functions
+    compared or what a parameter changes: this figure is how you draw one.
     """
 
     SCRIPTS = ("figure.js", "expression.js", "plot.js", "continuous-plot.js")
@@ -167,7 +171,10 @@ class HiddenValuePlotBlock(PlotBlock):
 class DiscretePlotBlock(PlotBlock):
     """A plot of sequences, defined only at whole n, such as a signal x[n], an impulse response h[n] or a sequence uₙ,
     drawn as stems that the student reshapes with sliders, for an idea from the retrieved material that is easier to
-    see than to read; at most one per reply.
+    see than to read; at most one per reply. Show one whenever the student asks to see, draw or plot a sequence or a
+    signal of whole n, their exercise's included, and unasked whenever the answer is about how one behaves, such as
+    whether it converges, how a partial sum grows, what a filter does to a signal, or what a parameter changes: this
+    figure is how you draw one.
     """
 
     SCRIPTS = ("figure.js", "expression.js", "plot.js", "discrete-plot.js")
@@ -190,7 +197,8 @@ class DiscretePlotBlock(PlotBlock):
         description=(
             f"Up to {PlotBlock.MAX_CURVES} sequences of n, each with a `label` that names it in plain text, such as "
             f"x[n], and an `expression` in Python arithmetic over n and the slider names: {PlotBlock.FORMULA_SYNTAX}; for "
-            "example `a**n` or `sum(1 / k**2 for k in range(1, n + 1))`. Write a jump with `sign`, never with `if`."
+            "example `a**n` or `sum(1 / k**2 for k in range(1, n + 1))`. Write a jump with `sign`, and a pattern that "
+            "repeats every 8 samples with `//`, such as `n - 8 * (n // 8)`, never with `if`."
         ),
     )
     prediction_question: PredictionQuestion
