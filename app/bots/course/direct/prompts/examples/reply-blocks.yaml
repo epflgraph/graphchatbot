@@ -31,6 +31,16 @@ examples:
     situation: |-
       The student asks why no heat engine can be more efficient than a Carnot engine. The search returned the lecture notes, which state the bound (`source_number` 2), and the polycopié, which proves it from the second law (`source_number` 3). No video was retrieved.
     reply: |-
+      {% if "continuous_plot" in block_schemas | map(attribute="properties.type.const") %}
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [2], "content": "An engine must give some heat to the cold reservoir, because the second law forbids it to lower the total entropy. That waste caps its efficiency at \\(\\eta = 1 - T_c / T_h\\), which a Carnot engine reaches exactly."},
+          {"type": "continuous_plot", "title": "Carnot efficiency as the hot side heats up", "x_min": 300, "x_max": 1500, "y_min": 0, "y_max": 1, "sliders": [{"name": "tc", "min": 200, "max": 400, "step": 10, "default": 300}], "curves": [{"label": "Carnot efficiency", "expression": "1 - tc / x"}], "prediction_question": "How close to 100% can the efficiency get as \\(T_h\\) grows, and what does a colder \\(T_c\\) change?"},
+          {"type": "collapsible", "title": "Proof from the second law", "source_numbers": [3], "content": "Over one cycle the engine takes heat \\(Q_h\\) at \\(T_h\\) and gives \\(Q_c\\) at \\(T_c\\). The total entropy cannot decrease, so \\(Q_c / T_c \\ge Q_h / T_h\\). The work is \\(W = Q_h - Q_c \\le Q_h (1 - T_c / T_h)\\), with equality only for a reversible cycle."}
+        ]
+      }
+      {%- else %}
       {
         "video_numbers": [],
         "blocks": [
@@ -38,6 +48,7 @@ examples:
           {"type": "collapsible", "title": "Proof from the second law", "source_numbers": [3], "content": "Over one cycle the engine takes heat \\(Q_h\\) at \\(T_h\\) and gives \\(Q_c\\) at \\(T_c\\). The total entropy cannot decrease, so \\(Q_c / T_c \\ge Q_h / T_h\\). The work is \\(W = Q_h - Q_c \\le Q_h (1 - T_c / T_h)\\), with equality only for a reversible cycle."}
         ]
       }
+      {%- endif %}
 - slug: no-video-explains-it
   tags:
     situation: |-

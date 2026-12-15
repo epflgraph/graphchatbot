@@ -60,8 +60,10 @@ class Matrix2x2Block(WidgetBlock):
 
 class LinearMapBlock(Matrix2x2Block):
     """The matrix [[a11, a12], [a21, a22]] acting on a grid and the unit circle, with its determinant and real
-    eigenvectors, for the student to edit; at most one per reply, with a matrix of your own and never one from an
-    exercise the student is solving.
+    eigenvectors, for the student to edit; at most one per reply. Show one whenever the student asks to see, draw or
+    picture what a 2×2 matrix does to the plane, their exercise's matrix included, such as a Jacobian at a point, a
+    rotation or the matrix of a linear system, and unasked whenever the answer is about what a 2×2 matrix does to the
+    plane: this figure is how you draw one.
     """
 
     SCRIPTS = ("figure.js", "matrix.js", "linear-map.js")
