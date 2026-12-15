@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from app.bots.artifacts.linear_map import TargetLinearMapBlock
 from app.bots.artifacts.plot import HiddenValuePlotBlock
 from app.bots.artifacts.rich_response import HintBlock, TextBlock, VideoBlock
+from app.bots.artifacts.row_reduction import RowReductionBlock
 from app.bots.course.hinting.hinting_bot import HintingCourseBot, HintingResponse
 
 
@@ -58,9 +59,12 @@ class ToolInput(BaseModel):
 
 
 class ME331Response(HintingResponse):
-    """A hinting reply that can also show a hidden-value plot or a linear map the student slides to."""
+    """A hinting reply that can also show a hidden-value plot, a linear map the student slides to or a row-reduction
+    workbench."""
 
-    blocks: tuple[TextBlock | HintBlock | VideoBlock | HiddenValuePlotBlock | TargetLinearMapBlock, ...]
+    blocks: tuple[
+        TextBlock | HintBlock | VideoBlock | HiddenValuePlotBlock | TargetLinearMapBlock | RowReductionBlock, ...
+    ]
 
 
 class ME331Bot(HintingCourseBot):

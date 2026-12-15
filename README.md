@@ -152,8 +152,8 @@ A streamed reply can also carry status events: chunks with an `event` object, wh
 shows as a line above the reply until the reply ends. Hinting and direct course bots also send
 `source` events: the documents a reply may cite, which Open WebUI shows as citation chips under it.
 Their replies may also hold a lecture video and, for the bots that offer one, an interactive
-plot or linear map, each written in the text as an Open WebUI tool-call tag whose embed
-runs in place.
+plot, linear map or row-reduction workbench, each written in the text as an Open WebUI tool-call
+tag whose embed runs in place.
 
 ---
 
