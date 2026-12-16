@@ -33,6 +33,8 @@ examples:
     situation: |-
       {% if "row_reduction" in block_schemas | map(attribute="properties.type.const") %}
       The student asks for the full solution of exercise 3, which asks how many kilograms of three coffee blends make a 10 kg mix, from the weight x + y + z = 10, the caffeine 2x + y = 7 and the price y + 3z = 18, in the kilograms x, y and z of blends A, B and C. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Gauss-Jordan elimination (`source_number` 1). No video was retrieved.
+      {%- elif "continuous_plot" in block_schemas | map(attribute="properties.type.const") %}
+      The student asks for the answer to exercise 4, the limit of (1 - cos x)/x² as x tends to 0, and whether you can draw the function. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Taylor expansions (`source_number` 1). No video was retrieved.
       {%- else %}
       The student asks for the full solution of exercise 3, which asks for the period of a satellite orbiting 400 km above the Earth. The search returned the exercise sheet, which has no `source_number`, and the lecture notes on Kepler's third law (`source_number` 1). No video was retrieved.
       {%- endif %}
@@ -44,6 +46,15 @@ examples:
           {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own. The weight, caffeine and price equations are the rows below, and the weights will appear in the last column once you have combined them the right way."},
           {"type": "hint", "title": "Taking blend A out of the caffeine row", "source_numbers": [1], "content": "Blend A, x, appears in the weight and caffeine equations only. Which multiple of the weight row removes it from the caffeine row?"},
           {"type": "row_reduction", "title": "The coffee blends", "rows": 3, "columns": 4, "entries": [1, 1, 1, 10, 2, 1, 0, 7, 0, 1, 3, 18], "right_hand_side_columns": 1, "goal": "reduced_echelon", "prediction_question": "When the left part has become the identity, which entry of the last column is the weight of blend C?"}
+        ]
+      }
+      {%- elif "continuous_plot" in block_schemas | map(attribute="properties.type.const") %}
+      {
+        "video_numbers": [],
+        "blocks": [
+          {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own."},
+          {"type": "hint", "title": "What is left of 1 - cos x near 0", "source_numbers": [1], "content": "Replace \\(\\cos x\\) by its Taylor expansion up to \\(x^2\\). What is left of \\(1 - \\cos x\\), and what does it become once divided by \\(x^2\\)?"},
+          {"type": "continuous_plot", "title": "(1 - cos x)/x² near 0", "x_min": -3, "x_max": 3, "y_min": 0, "y_max": 1, "sliders": [], "curves": [{"label": "(1 - cos x)/x²", "expression": "(1 - cos(x)) / x**2"}], "unknown": "limit", "at": 0, "prediction_question": ""}
         ]
       }
       {%- else %}
