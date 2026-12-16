@@ -17,10 +17,11 @@ from openai.types.chat.completion_create_params import CompletionCreateParams
 
 from app.bots.base import Bot
 from app.bots.languages import no_answer
+from app.bots.transcript import drop_system_turn, drop_tool_turn
 from app.bots.utils import Excerpt, Source, Status, TurnEvent
 from app.config import config
 from app.identity import Requester
-from app.llms.utils import drop_system_messages
+from app.llms.utils import apply_callbacks
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,8 @@ def agent_config(bot: Bot) -> RunnableConfig:
 
 
 async def generate_completion(chat_request: CompletionCreateParams, bot: Bot, *, requester: Requester | None) -> dict:
-    messages = drop_system_messages(convert_to_messages(chat_request["messages"]))
+    # The system prompt and tool calls of the request are not the bot's ones.
+    messages = apply_callbacks(convert_to_messages(chat_request["messages"]), (drop_system_turn, drop_tool_turn))
     logger.info("Received non-streaming request for bot `%s` with %d message(s)", bot.name, len(messages))
 
     agent_input = {"messages": messages, "requester": requester}
@@ -156,7 +158,7 @@ async def sse_lines(events: AsyncIterator[TurnEvent], model_name: str) -> AsyncG
 async def agenerate_completion(
     chat_request: CompletionCreateParams, bot: Bot, *, requester: Requester | None
 ) -> AsyncGenerator:
-    messages = drop_system_messages(convert_to_messages(chat_request["messages"]))
+    messages = apply_callbacks(convert_to_messages(chat_request["messages"]), (drop_system_turn, drop_tool_turn))
     model_name = chat_request["model"]
     logger.info("Received streaming request for bot `%s` with %d message(s)", bot.name, len(messages))
 

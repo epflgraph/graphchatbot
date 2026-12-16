@@ -62,18 +62,13 @@ def summarize_embeds(message: BaseMessage) -> BaseMessage:
     return message.model_copy(update={"content": "\n".join(lines)})
 
 
-def keep_dialog_roles(message: BaseMessage) -> BaseMessage | None:
-    """Keep human and ai turns; drop everything else.
+def drop_system_turn(message: BaseMessage) -> BaseMessage | None:
+    return None if message.type == "system" else message
 
-    That includes ToolMessages, and one ai turn too: the message where the
-    model decides to call a tool (`tool_calls` set) carries no real content,
-    just the decision to retrieve. What gets retrieved still reaches the
-    prompt — just as the `<sources>` block `GroundedDialogCompiler.sources()`
-    builds, never as a raw message in this history.
-    """
-    if message.type not in ("human", "ai") or getattr(message, "tool_calls", None):
-        return None
-    return message
+
+def drop_tool_turn(message: BaseMessage) -> BaseMessage | None:
+    has_tool_calls = getattr(message, "tool_calls", None) or getattr(message, "invalid_tool_calls", None)
+    return None if message.type in ("tool", "function") or has_tool_calls else message
 
 
 def all_assistant_turns(messages: list[BaseMessage]) -> tuple[str, ...]:
