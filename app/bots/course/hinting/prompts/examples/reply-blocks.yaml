@@ -52,7 +52,7 @@ examples:
       {
         "video_numbers": [],
         "blocks": [
-          {"type": "text", "source_numbers": [], "content": "I'd rather guide you to the limit of \\((1 - \\cos x)/x^2\\) than hand it over. Its graph near 0 is below: it stays blurred until you type the limit it reaches there."},
+          {"type": "text", "source_numbers": [], "content": "I'd rather guide you to it than hand it over, so you can do the next one on your own."},
           {"type": "hint", "title": "What is left of 1 - cos x near 0", "source_numbers": [1], "content": "Replace \\(\\cos x\\) by its Taylor expansion up to \\(x^2\\). What is left of \\(1 - \\cos x\\), and what does it become once divided by \\(x^2\\)?"},
           {"type": "continuous_plot", "title": "(1 - cos x)/x² near 0", "x_min": -3, "x_max": 3, "y_min": 0, "y_max": 1, "sliders": [], "curves": [{"label": "(1 - cos x)/x²", "expression": "(1 - cos(x)) / x**2"}], "unknown": "limit", "at": 0, "prediction_question": ""}
         ]
