@@ -55,7 +55,7 @@ class DebateCourseBot(CourseBot):
         base_url=config.rcp.base_url,
         api_key=config.rcp.api_key,
         http_async_client=rcp_http_client,
-        model="deepseek-ai/DeepSeek-V4.1-Flash-1017-fp8",
+        model="deepseek-ai/DeepSeek-V4.1-Flash-1214-fp8",
         timeout=60,
         max_retries=1,
         stream_usage=True,
